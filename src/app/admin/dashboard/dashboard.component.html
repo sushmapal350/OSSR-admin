@@ -1,0 +1,31 @@
+<section class="dashboard-head">
+  <div>
+    <p class="eyebrow">Insights</p>
+    <h1>Admin Dashboard</h1>
+    <p class="subtitle">Track platform growth and moderate portal activity in one place.</p>
+  </div>
+
+  <button mat-raised-button color="primary" (click)="fetchStats()">Refresh Stats</button>
+</section>
+
+<div class="error-banner" *ngIf="errorMessage">
+  {{ errorMessage }}
+</div>
+
+<section class="cards-grid" *ngIf="!loading; else loadingTpl">
+  <mat-card class="stat-card" *ngFor="let item of stats">
+    <div class="icon-wrap">
+      <mat-icon>{{ item.icon }}</mat-icon>
+    </div>
+    <div>
+      <p class="label">{{ item.label }}</p>
+      <h2>{{ item.value }}</h2>
+    </div>
+  </mat-card>
+</section>
+
+<ng-template #loadingTpl>
+  <div class="spinner-wrap">
+    <mat-spinner diameter="44"></mat-spinner>
+  </div>
+</ng-template>

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/admin/categories/categories.component.css"],
+  "sourcesContent": [".section-head h2 {\r\n  margin: 0;\r\n}\r\n\r\n.section-head p {\r\n  margin: 6px 0 14px;\r\n  color: #725c4f;\r\n}\r\n\r\n.grid-2 {\r\n  display: grid;\r\n  grid-template-columns: 0.95fr 1.05fr;\r\n  gap: 14px;\r\n}\r\n\r\n.form-grid {\r\n  display: grid;\r\n  grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  gap: 10px;\r\n}\r\n\r\n.full-width {\r\n  grid-column: 1 / -1;\r\n}\r\n\r\n.row-actions {\r\n  display: flex;\r\n  gap: 10px;\r\n}\r\n\r\n.table-wrap {\r\n  overflow: auto;\r\n}\r\n\r\n@media (max-width: 1100px) {\r\n  .grid-2 {\r\n    grid-template-columns: 1fr;\r\n  }\r\n}\r\n\r\n@media (max-width: 680px) {\r\n  .form-grid {\r\n    grid-template-columns: 1fr;\r\n  }\r\n}\r\n"],
+  "mappings": ";AAAA,CAAC,aAAa;AACZ,UAAQ;AACV;AAEA,CAJC,aAIa;AACZ,UAAQ,IAAI,EAAE;AACd,SAAO;AACT;AAEA,CAAC;AACC,WAAS;AACT,yBAAuB,OAAO;AAC9B,OAAK;AACP;AAEA,CAAC;AACC,WAAS;AACT,yBAAuB,OAAO,CAAC,EAAE,OAAO,CAAC,EAAE;AAC3C,OAAK;AACP;AAEA,CAAC;AACC,eAAa,EAAE,EAAE;AACnB;AAEA,CAAC;AACC,WAAS;AACT,OAAK;AACP;AAEA,CAAC;AACC,YAAU;AACZ;AAEA,OAAO,CAAC,SAAS,EAAE;AACjB,GA1BD;AA2BG,2BAAuB;AACzB;AACF;AAEA,OAAO,CAAC,SAAS,EAAE;AACjB,GA1BD;AA2BG,2BAAuB;AACzB;AACF;",
+  "names": []
+}

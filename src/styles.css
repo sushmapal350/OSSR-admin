@@ -1,0 +1,30 @@
+@import '@angular/material/prebuilt-themes/rose-red.css';
+
+:root {
+  --admin-bg: #fffaf6;
+  --admin-text: #2f231e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: 'Manrope', sans-serif;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+body {
+  min-height: 100vh;
+}
+
+.cdk-overlay-backdrop,
+.cdk-overlay-dark-backdrop,
+.mat-drawer-backdrop {
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

@@ -1,0 +1,57 @@
+<mat-sidenav-container class="admin-shell">
+  <mat-sidenav mode="side" [(opened)]="sidebarOpened" class="admin-sidebar">
+    <div class="brand">
+      <span class="brand-badge">OSSR</span>
+      <div>
+        <h2>Admin Panel</h2>
+        <p>Job Portal Control</p>
+      </div>
+    </div>
+
+    <mat-nav-list>
+      <a
+        mat-list-item
+        *ngFor="let item of navItems"
+        [routerLink]="item.route"
+        routerLinkActive="active-item"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMobileSidebar()"
+      >
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topbar">
+      <button mat-icon-button (click)="sidebarOpened = !sidebarOpened" aria-label="Toggle sidebar">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <span class="title">OSSR Admin</span>
+
+      <span class="spacer"></span>
+
+      <button mat-button [matMenuTriggerFor]="adminMenu" class="profile-trigger">
+        <mat-icon>account_circle</mat-icon>
+        {{ adminName }}
+      </button>
+
+      <mat-menu #adminMenu="matMenu">
+        <button mat-menu-item (click)="goProfile()">
+          <mat-icon>person</mat-icon>
+          <span>Profile</span>
+        </button>
+        <button mat-menu-item (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

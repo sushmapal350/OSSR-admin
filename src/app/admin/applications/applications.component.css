@@ -1,0 +1,65 @@
+.section-head h2 {
+  margin: 0;
+}
+
+.section-head p {
+  margin: 6px 0 14px;
+  color: #725c4f;
+}
+
+.filter-card {
+  margin-bottom: 14px;
+  box-shadow: none;
+  border: 1px solid #efddd3;
+}
+
+.filter-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.main {
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 0.84rem;
+  color: #756052;
+}
+
+.status-select {
+  width: 140px;
+}
+
+mat-chip.pending {
+  background: #fff4dd;
+  color: #a06902;
+}
+
+mat-chip.shortlisted {
+  background: #e4f5df;
+  color: #2e7d32;
+}
+
+mat-chip.rejected {
+  background: #fde4e3;
+  color: #ba1a1a;
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+.loading-wrap {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 768px) {
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

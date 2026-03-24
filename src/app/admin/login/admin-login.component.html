@@ -1,0 +1,37 @@
+<section class="login-page">
+  <div class="login-card">
+    <div class="heading">
+      <p class="chip">OSSR Administration</p>
+      <h1>Welcome back</h1>
+      <p>Sign in to manage jobs, users, applications, and categories.</p>
+      <p class="dev-note" *ngIf="bypassAuth">
+        Development mode is enabled. Any email and password will open the admin dashboard.
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput formControlName="email" type="email" />
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('required')">
+          Email is required
+        </mat-error>
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('email')">
+          Please provide a valid email address
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input matInput formControlName="password" type="password" />
+      </mat-form-field>
+
+      <p class="error" *ngIf="error">{{ error }}</p>
+
+      <button mat-raised-button color="primary" type="submit" [disabled]="isLoading">
+        <mat-spinner *ngIf="isLoading" diameter="18"></mat-spinner>
+        {{ isLoading ? 'Signing in...' : 'Login' }}
+      </button>
+    </form>
+  </div>
+</section>

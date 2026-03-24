@@ -1,0 +1,45 @@
+.section-head h2 {
+  margin: 0;
+}
+
+.section-head p {
+  margin: 6px 0 14px;
+  color: #725c4f;
+}
+
+.search-card {
+  margin-bottom: 14px;
+  box-shadow: none;
+  border: 1px solid #f0ddd2;
+}
+
+.search-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+}
+
+.role-select {
+  width: 130px;
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+.loading-wrap {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 768px) {
+  .search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
