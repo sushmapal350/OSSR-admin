@@ -9,6 +9,7 @@ import {
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 @Injectable()
 export class AdminAuthInterceptor implements HttpInterceptor {
@@ -32,7 +33,7 @@ export class AdminAuthInterceptor implements HttpInterceptor {
 
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (error.status === 401) {
+        if (error.status === 401 && !environment.bypassAdminAuth) {
           // Token is missing, invalid, or expired — clear session and redirect to login
           this.authService.logout();
         }
