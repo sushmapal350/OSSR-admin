@@ -1,3 +1,6 @@
+import {
+  Breakpoints
+} from "./chunk-XYSYBZE5.js";
 import "./chunk-OIBNGD5S.js";
 import {
   BasePortalOutlet,
@@ -8,29 +11,29 @@ import {
   OverlayModule,
   PortalModule,
   TemplatePortal
-} from "./chunk-QTZFMGGG.js";
-import "./chunk-VIPNL5OH.js";
+} from "./chunk-KG6WA5IQ.js";
+import "./chunk-QVOMIZWD.js";
 import "./chunk-MFWNHUMV.js";
 import {
   MatButton,
   MatButtonModule
-} from "./chunk-AR2SPEVU.js";
-import "./chunk-TEDP7B22.js";
-import "./chunk-YS76QWRU.js";
-import "./chunk-UNHALBCK.js";
+} from "./chunk-4YDMDSCF.js";
+import "./chunk-JR4QY5O6.js";
+import "./chunk-ODYJUOPF.js";
 import "./chunk-IBYU652R.js";
-import "./chunk-2O4WY5GE.js";
+import "./chunk-UNHALBCK.js";
 import {
   BreakpointObserver,
   LiveAnnouncer,
   MatCommonModule,
   _IdGenerator
-} from "./chunk-IMOZYU7E.js";
-import "./chunk-ZR6YV6DK.js";
+} from "./chunk-3VSP37GT.js";
+import "./chunk-X5YGQI4H.js";
+import "./chunk-2O4WY5GE.js";
+import "./chunk-4TY3DTJU.js";
 import {
   Platform
 } from "./chunk-YZIHTCRT.js";
-import "./chunk-4TY3DTJU.js";
 import "./chunk-MM6M2NLF.js";
 import {
   DOCUMENT
@@ -87,39 +90,6 @@ import {
   take,
   takeUntil
 } from "./chunk-CXCX2JKZ.js";
-
-// node_modules/@angular/cdk/fesm2022/layout.mjs
-var LayoutModule = class _LayoutModule {
-  static ɵfac = function LayoutModule_Factory(__ngFactoryType__) {
-    return new (__ngFactoryType__ || _LayoutModule)();
-  };
-  static ɵmod = ɵɵdefineNgModule({
-    type: _LayoutModule
-  });
-  static ɵinj = ɵɵdefineInjector({});
-};
-(() => {
-  (typeof ngDevMode === "undefined" || ngDevMode) && setClassMetadata(LayoutModule, [{
-    type: NgModule,
-    args: [{}]
-  }], null, null);
-})();
-var Breakpoints = {
-  XSmall: "(max-width: 599.98px)",
-  Small: "(min-width: 600px) and (max-width: 959.98px)",
-  Medium: "(min-width: 960px) and (max-width: 1279.98px)",
-  Large: "(min-width: 1280px) and (max-width: 1919.98px)",
-  XLarge: "(min-width: 1920px)",
-  Handset: "(max-width: 599.98px) and (orientation: portrait), (max-width: 959.98px) and (orientation: landscape)",
-  Tablet: "(min-width: 600px) and (max-width: 839.98px) and (orientation: portrait), (min-width: 960px) and (max-width: 1279.98px) and (orientation: landscape)",
-  Web: "(min-width: 840px) and (orientation: portrait), (min-width: 1280px) and (orientation: landscape)",
-  HandsetPortrait: "(max-width: 599.98px) and (orientation: portrait)",
-  TabletPortrait: "(min-width: 600px) and (max-width: 839.98px) and (orientation: portrait)",
-  WebPortrait: "(min-width: 840px) and (orientation: portrait)",
-  HandsetLandscape: "(max-width: 959.98px) and (orientation: landscape)",
-  TabletLandscape: "(min-width: 960px) and (max-width: 1279.98px) and (orientation: landscape)",
-  WebLandscape: "(min-width: 1280px) and (orientation: landscape)"
-};
 
 // node_modules/@angular/material/fesm2022/snack-bar.mjs
 function SimpleSnackBar_Conditional_2_Template(rf, ctx) {

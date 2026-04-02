@@ -5,11 +5,11 @@ import {
   MatLabel,
   MatPrefix,
   MatSuffix
-} from "./chunk-5HE6PL2U.js";
+} from "./chunk-XHQCXDZX.js";
 import {
   MatCommonModule,
   ObserversModule
-} from "./chunk-IMOZYU7E.js";
+} from "./chunk-3VSP37GT.js";
 import {
   NgModule,
   setClassMetadata,
@@ -44,4 +44,4 @@ var MatFormFieldModule = class _MatFormFieldModule {
 export {
   MatFormFieldModule
 };
-//# sourceMappingURL=chunk-YII3PPJE.js.map
+//# sourceMappingURL=chunk-3UXSB737.js.map

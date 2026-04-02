@@ -27,6 +27,28 @@
   width: 130px;
 }
 
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.users-table th,
+.users-table td {
+  padding: 12px;
+  border-bottom: 1px solid #efddd3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.users-table th {
+  font-weight: 600;
+}
+
+.action-row {
+  display: flex;
+  gap: 6px;
+}
+
 .table-wrap {
   overflow: auto;
 }
@@ -35,6 +57,17 @@
   min-height: 220px;
   display: grid;
   place-items: center;
+}
+
+.state-message {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  color: #725c4f;
+}
+
+.state-message.error {
+  color: #b3261e;
 }
 
 @media (max-width: 768px) {

@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": ["src/app/admin/users/users.component.css"],
-  "sourcesContent": [".section-head h2 {\r\n  margin: 0;\r\n}\r\n\r\n.section-head p {\r\n  margin: 6px 0 14px;\r\n  color: #725c4f;\r\n}\r\n\r\n.search-card {\r\n  margin-bottom: 14px;\r\n  box-shadow: none;\r\n  border: 1px solid #f0ddd2;\r\n}\r\n\r\n.search-row {\r\n  display: flex;\r\n  gap: 10px;\r\n  align-items: center;\r\n}\r\n\r\n.search-input {\r\n  flex: 1;\r\n}\r\n\r\n.role-select {\r\n  width: 130px;\r\n}\r\n\r\n.table-wrap {\r\n  overflow: auto;\r\n}\r\n\r\n.loading-wrap {\r\n  min-height: 220px;\r\n  display: grid;\r\n  place-items: center;\r\n}\r\n\r\n@media (max-width: 768px) {\r\n  .search-row {\r\n    flex-direction: column;\r\n    align-items: stretch;\r\n  }\r\n}\r\n"],
-  "mappings": ";AAAA,CAAC,aAAa;AACZ,UAAQ;AACV;AAEA,CAJC,aAIa;AACZ,UAAQ,IAAI,EAAE;AACd,SAAO;AACT;AAEA,CAAC;AACC,iBAAe;AACf,cAAY;AACZ,UAAQ,IAAI,MAAM;AACpB;AAEA,CAAC;AACC,WAAS;AACT,OAAK;AACL,eAAa;AACf;AAEA,CAAC;AACC,QAAM;AACR;AAEA,CAAC;AACC,SAAO;AACT;AAEA,CAAC;AACC,YAAU;AACZ;AAEA,CAAC;AACC,cAAY;AACZ,WAAS;AACT,eAAa;AACf;AAEA,OAAO,CAAC,SAAS,EAAE;AACjB,GAzBD;AA0BG,oBAAgB;AAChB,iBAAa;AACf;AACF;",
-  "names": []
-}

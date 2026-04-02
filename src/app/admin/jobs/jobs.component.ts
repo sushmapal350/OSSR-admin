@@ -4,7 +4,9 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Job, PaginatedResponse } from '../../models/job.model';
+import { Location } from '../../models/location.model';
 import { JobService } from '../../services/job.service';
+import { LocationService } from '../../services/location.service';
 
 @Component({
   selector: 'app-jobs',
@@ -21,15 +23,35 @@ export class JobsComponent implements OnInit {
   page = 1;
   limit = 10;
 
+  readonly categoryOptions: string[] = [
+    'Technical & Digital Transformation',
+    'Telecommunications',
+    'Corporate Roles',
+    'Back Office & IT/ES Roles',
+    'Operations & Field Service',
+    'Software Developer'
+  ];
+
   search = '';
   categoryFilter = '';
   locationFilter = '';
   selectedJobId: string | null = null;
   submitting = false;
 
+  readonly defaultLocations: Location[] = [
+    { id: 1, name: 'Delhi' },
+    { id: 2, name: 'Mumbai' },
+    { id: 3, name: 'Bangalore' },
+    { id: 4, name: 'Hyderabad' },
+    { id: 5, name: 'Pune' }
+  ];
+  locations: Location[] = this.defaultLocations;
+  loadingLocations = false;
+  filteredLocations: Location[] = this.defaultLocations;
+
   form;
 
-  constructor(private fb: FormBuilder, private jobService: JobService, private snackBar: MatSnackBar) {
+  constructor(private fb: FormBuilder, private jobService: JobService, private locationService: LocationService, private snackBar: MatSnackBar) {
     this.form = this.fb.group({
       title: ['', Validators.required],
       company: ['', Validators.required],
@@ -42,7 +64,41 @@ export class JobsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadLocations();
     this.loadJobs();
+    
+    // Listen to location field changes for autocomplete filtering
+    this.form.get('location')?.valueChanges.subscribe((value: string | null) => {
+      this.filterLocations(value || '');
+    });
+  }
+
+  loadLocations(): void {
+    this.loadingLocations = true;
+    this.locationService.getLocations().subscribe({
+      next: (res: Location[]) => {
+        this.locations = res && res.length > 0 ? res : this.defaultLocations;
+        this.filteredLocations = this.locations;
+        this.loadingLocations = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.loadingLocations = false;
+        console.warn('Failed to load locations from API, using defaults:', err);
+        this.locations = this.defaultLocations;
+        this.filteredLocations = this.locations;
+      }
+    });
+  }
+
+  filterLocations(value: string): void {
+    const filterValue = (value || '').toLowerCase().trim();
+    if (!filterValue) {
+      this.filteredLocations = this.locations;
+    } else {
+      this.filteredLocations = this.locations.filter((loc) =>
+        loc.name.toLowerCase().includes(filterValue)
+      );
+    }
   }
 
   loadJobs(): void {
@@ -63,7 +119,7 @@ export class JobsComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
-          this.snackBar.open(err?.error?.message || 'Failed to load jobs — check API connection', 'Close', {
+          this.snackBar.open(this.getErrorMessage(err, 'Failed to load jobs. Check API connection.'), 'Close', {
             duration: 4000
           });
         }
@@ -114,13 +170,13 @@ export class JobsComponent implements OnInit {
 
     const raw = this.form.getRawValue();
     const payload: Partial<Job> = {
-      title: raw.title ?? '',
-      company: raw.company ?? '',
-      location: raw.location ?? '',
-      category: raw.category ?? '',
+      title: (raw.title ?? '').trim(),
+      company: (raw.company ?? '').trim(),
+      location: (raw.location ?? '').trim(),
+      category: (raw.category ?? '').trim(),
       experienceLevel: (raw.experienceLevel ?? 'mid') as Job['experienceLevel'],
       salary: raw.salary ?? 0,
-      description: raw.description ?? ''
+      description: (raw.description ?? '').trim()
     };
 
     const request$ = this.selectedJobId
@@ -141,7 +197,7 @@ export class JobsComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.submitting = false;
-        this.snackBar.open(err?.error?.message || 'Failed to save job. Please check your input.', 'Close', {
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to save job. Please check your input.'), 'Close', {
           duration: 4000
         });
       }
@@ -160,9 +216,39 @@ export class JobsComponent implements OnInit {
         this.loadJobs();
       },
       error: (err: HttpErrorResponse) => {
-        this.snackBar.open(err?.error?.message || 'Failed to delete job.', 'Close', { duration: 4000 });
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to delete job.'), 'Close', { duration: 4000 });
       }
     });
+  }
+
+  private getErrorMessage(err: HttpErrorResponse, fallback: string): string {
+    const responseError = err?.error;
+
+    if (typeof responseError === 'string' && responseError.trim()) {
+      return responseError;
+    }
+
+    if (responseError && typeof responseError === 'object') {
+      const obj = responseError as { message?: string; error?: string; errors?: unknown };
+
+      if (obj.message) {
+        return obj.message;
+      }
+
+      if (obj.error) {
+        return obj.error;
+      }
+
+      if (Array.isArray(obj.errors) && obj.errors.length > 0) {
+        return String(obj.errors[0]);
+      }
+    }
+
+    if (err.status === 0) {
+      return 'Network error: backend unreachable or CORS blocked the request.';
+    }
+
+    return fallback;
   }
 
   onPageChange(event: PageEvent): void {

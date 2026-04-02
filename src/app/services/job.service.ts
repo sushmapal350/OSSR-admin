@@ -70,24 +70,29 @@ export class JobService {
       ?? [];
 
     const pagination = this.asObject(res['pagination']);
+    const nestedPagination = this.asObject(dataContainer['pagination']);
 
     const total = this.asNumber(res['total'])
       ?? this.asNumber(res['count'])
       ?? this.asNumber(res['totalCount'])
       ?? this.asNumber(pagination['total'])
+      ?? this.asNumber(nestedPagination['total'])
       ?? data.length;
 
     const page = this.asNumber(res['page'])
       ?? this.asNumber(pagination['page'])
+      ?? this.asNumber(nestedPagination['page'])
       ?? 1;
 
     const limit = this.asNumber(res['limit'])
       ?? this.asNumber(pagination['limit'])
+      ?? this.asNumber(nestedPagination['limit'])
       ?? data.length
       ?? 10;
 
     const totalPages = this.asNumber(res['totalPages'])
       ?? this.asNumber(pagination['totalPages'])
+      ?? this.asNumber(nestedPagination['totalPages'])
       ?? Math.max(1, Math.ceil(total / Math.max(limit, 1)));
 
     return {

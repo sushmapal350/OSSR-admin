@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PaginatedResponse } from '../../models/job.model';
@@ -13,15 +14,15 @@ import { UserService } from '../../services/user.service';
 })
 export class UsersComponent implements OnInit {
   users: User[] = [];
-  displayedColumns = ['name', 'email', 'role', 'createdAt', 'actions'];
 
   loading = false;
+  errorMessage = '';
   total = 0;
   page = 1;
   limit = 10;
   search = '';
 
-  readonly roles: Array<'admin' | 'recruiter' | 'candidate'> = ['admin', 'recruiter', 'candidate'];
+  readonly roles: Array<'admin' | 'user'> = ['admin', 'user'];
 
   constructor(private userService: UserService, private snackBar: MatSnackBar) {}
 
@@ -31,15 +32,21 @@ export class UsersComponent implements OnInit {
 
   loadUsers(): void {
     this.loading = true;
+    this.errorMessage = '';
     this.userService.getUsers(this.page, this.limit, this.search).subscribe({
       next: (res: PaginatedResponse<User>) => {
         this.users = res.data;
         this.total = res.total;
+        this.page = res.page;
+        this.limit = res.limit;
         this.loading = false;
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.loading = false;
-        this.snackBar.open('Failed to load users — check API connection', 'Close', { duration: 4000 });
+        this.users = [];
+        this.total = 0;
+        this.errorMessage = this.getErrorMessage(err, 'Failed to load users. Check API connection.');
+        this.snackBar.open(this.errorMessage, 'Close', { duration: 4000 });
       }
     });
   }
@@ -49,10 +56,38 @@ export class UsersComponent implements OnInit {
     this.loadUsers();
   }
 
-  updateRole(user: User, role: 'admin' | 'recruiter' | 'candidate'): void {
-    this.userService.updateUserRole(user._id, { role }).subscribe(() => {
-      this.snackBar.open('User role updated', 'Close', { duration: 2200 });
-      user.role = role;
+  editUser(user: User): void {
+    const nextName = window.prompt('Edit name', user.name)?.trim();
+    if (nextName === undefined || nextName === null || !nextName) {
+      return;
+    }
+
+    const nextEmail = window.prompt('Edit email', user.email)?.trim().toLowerCase();
+    if (nextEmail === undefined || nextEmail === null || !nextEmail) {
+      return;
+    }
+
+    this.userService.updateUser(user._id, { name: nextName, email: nextEmail }).subscribe({
+      next: (updated) => {
+        user.name = updated?.name || nextName;
+        user.email = updated?.email || nextEmail;
+        this.snackBar.open('User updated', 'Close', { duration: 2200 });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to update user.'), 'Close', { duration: 4000 });
+      }
+    });
+  }
+
+  updateRole(user: User, role: 'admin' | 'user'): void {
+    this.userService.updateUserRole(user._id, { role }).subscribe({
+      next: () => {
+        user.role = role;
+        this.snackBar.open('User role updated', 'Close', { duration: 2200 });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to update role.'), 'Close', { duration: 4000 });
+      }
     });
   }
 
@@ -62,9 +97,17 @@ export class UsersComponent implements OnInit {
       return;
     }
 
-    this.userService.deleteUser(userId).subscribe(() => {
-      this.snackBar.open('User deleted', 'Close', { duration: 2200 });
-      this.loadUsers();
+    this.userService.deleteUser(userId).subscribe({
+      next: () => {
+        this.snackBar.open('User deleted', 'Close', { duration: 2200 });
+        if (this.users.length === 1 && this.page > 1) {
+          this.page -= 1;
+        }
+        this.loadUsers();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to delete user.'), 'Close', { duration: 4000 });
+      }
     });
   }
 
@@ -72,5 +115,35 @@ export class UsersComponent implements OnInit {
     this.page = event.pageIndex + 1;
     this.limit = event.pageSize;
     this.loadUsers();
+  }
+
+  private getErrorMessage(err: HttpErrorResponse, fallback: string): string {
+    const responseError = err?.error;
+
+    if (typeof responseError === 'string' && responseError.trim()) {
+      return responseError;
+    }
+
+    if (responseError && typeof responseError === 'object') {
+      const obj = responseError as { message?: string; error?: string; errors?: unknown };
+
+      if (obj.message) {
+        return obj.message;
+      }
+
+      if (obj.error) {
+        return obj.error;
+      }
+
+      if (Array.isArray(obj.errors) && obj.errors.length > 0) {
+        return String(obj.errors[0]);
+      }
+    }
+
+    if (err.status === 0) {
+      return 'Network error: backend unreachable or CORS blocked the request.';
+    }
+
+    return fallback;
   }
 }

@@ -15,44 +15,46 @@
 </mat-card>
 
 <mat-card>
-  <div class="table-wrap" *ngIf="!loading; else loadingTpl">
-    <table mat-table [dataSource]="users" class="mat-elevation-z0">
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>Name</th>
-        <td mat-cell *matCellDef="let user">{{ user.name }}</td>
-      </ng-container>
+  <div *ngIf="loading" class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
 
-      <ng-container matColumnDef="email">
-        <th mat-header-cell *matHeaderCellDef>Email</th>
-        <td mat-cell *matCellDef="let user">{{ user.email }}</td>
-      </ng-container>
+  <div *ngIf="!loading && errorMessage" class="state-message error">{{ errorMessage }}</div>
 
-      <ng-container matColumnDef="role">
-        <th mat-header-cell *matHeaderCellDef>Role</th>
-        <td mat-cell *matCellDef="let user">
-          <mat-form-field appearance="outline" class="role-select">
-            <mat-select [value]="user.role" (selectionChange)="updateRole(user, $event.value)">
-              <mat-option *ngFor="let role of roles" [value]="role">{{ role }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="createdAt">
-        <th mat-header-cell *matHeaderCellDef>Joined</th>
-        <td mat-cell *matCellDef="let user">{{ user.createdAt | date: 'mediumDate' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let user">
-          <button mat-button color="warn" (click)="deleteUser(user._id)">Delete</button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  <div class="table-wrap" *ngIf="!loading && !errorMessage">
+    <table class="users-table" *ngIf="users.length > 0; else emptyTpl">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td>{{ user.name }}</td>
+          <td>{{ user.email }}</td>
+          <td>
+            <mat-form-field appearance="outline" class="role-select">
+              <mat-select [value]="user.role" (selectionChange)="updateRole(user, $event.value)">
+                <mat-option *ngFor="let role of roles" [value]="role">{{ role }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </td>
+          <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+          <td>
+            <div class="action-row">
+              <button mat-button color="primary" (click)="editUser(user)">Edit</button>
+              <button mat-button color="warn" (click)="deleteUser(user._id)">Delete</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
     </table>
+
+    <ng-template #emptyTpl>
+      <div class="state-message">No users found</div>
+    </ng-template>
 
     <mat-paginator
       [length]="total"
@@ -62,8 +64,4 @@
       (page)="onPageChange($event)"
     ></mat-paginator>
   </div>
-
-  <ng-template #loadingTpl>
-    <div class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
-  </ng-template>
 </mat-card>

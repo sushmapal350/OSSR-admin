@@ -17,7 +17,7 @@ export class AdminLoginComponent {
   readonly bypassAuth = environment.bypassAdminAuth;
 
   form = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 

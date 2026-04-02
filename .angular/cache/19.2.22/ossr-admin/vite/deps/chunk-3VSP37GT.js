@@ -1,15 +1,15 @@
 import {
   _CdkPrivateStyleLoader,
   _bindEventWithOptions
-} from "./chunk-ZR6YV6DK.js";
+} from "./chunk-X5YGQI4H.js";
+import {
+  BidiModule
+} from "./chunk-4TY3DTJU.js";
 import {
   Platform,
   coerceElement,
   coerceNumberProperty
 } from "./chunk-YZIHTCRT.js";
-import {
-  BidiModule
-} from "./chunk-4TY3DTJU.js";
 import {
   DOCUMENT
 } from "./chunk-QXK5Q6XX.js";
@@ -2383,6 +2383,19 @@ var ListKeyManager = class {
   }
 };
 
+// node_modules/@angular/cdk/fesm2022/activedescendant-key-manager-DC3-fwQI.mjs
+var ActiveDescendantKeyManager = class extends ListKeyManager {
+  setActiveItem(index) {
+    if (this.activeItem) {
+      this.activeItem.setInactiveStyles();
+    }
+    super.setActiveItem(index);
+    if (this.activeItem) {
+      this.activeItem.setActiveStyles();
+    }
+  }
+};
+
 // node_modules/@angular/cdk/fesm2022/focus-key-manager-C1rAQJ5z.mjs
 var FocusKeyManager = class extends ListKeyManager {
   _origin = "program";
@@ -2398,19 +2411,6 @@ var FocusKeyManager = class extends ListKeyManager {
     super.setActiveItem(item);
     if (this.activeItem) {
       this.activeItem.focus(this._origin);
-    }
-  }
-};
-
-// node_modules/@angular/cdk/fesm2022/activedescendant-key-manager-DC3-fwQI.mjs
-var ActiveDescendantKeyManager = class extends ListKeyManager {
-  setActiveItem(index) {
-    if (this.activeItem) {
-      this.activeItem.setInactiveStyles();
-    }
-    super.setActiveItem(index);
-    if (this.activeItem) {
-      this.activeItem.setActiveStyles();
     }
   }
 };
@@ -3170,4 +3170,4 @@ export {
   AriaDescriber,
   MatCommonModule
 };
-//# sourceMappingURL=chunk-IMOZYU7E.js.map
+//# sourceMappingURL=chunk-3VSP37GT.js.map

@@ -3,12 +3,12 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
-  role: 'admin' | 'recruiter' | 'candidate';
+  role: 'admin' | 'user' | 'recruiter' | 'candidate';
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface UserRoleUpdate {
-  role: 'admin' | 'recruiter' | 'candidate';
+  role: 'admin' | 'user' | 'recruiter' | 'candidate';
 }
