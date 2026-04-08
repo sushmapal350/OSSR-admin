@@ -6,7 +6,7 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { JobsComponent } from './jobs/jobs.component';
 import { UsersComponent } from './users/users.component';
 import { ApplicationsComponent } from './applications/applications.component';
-import { CategoriesComponent } from './categories/categories.component';
+import { CategoryComponent } from './categories/category.component';
 import { AdminLoginComponent } from './login/admin-login.component';
 
 const routes: Routes = [
@@ -23,7 +23,7 @@ const routes: Routes = [
       { path: 'jobs', component: JobsComponent },
       { path: 'users', component: UsersComponent },
       { path: 'applications', component: ApplicationsComponent },
-      { path: 'categories', component: CategoriesComponent },
+      { path: 'categories', component: CategoryComponent },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   }

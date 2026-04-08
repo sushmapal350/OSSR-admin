@@ -1,15 +1,27 @@
 <section class="section-head">
   <div>
-    <h2>Job Management</h2>
-    <p>Create, edit, delete, and filter job postings.</p>
+    <span class="eyebrow">Admin Dashboard</span>
+    <h2>Job Posting Management</h2>
+    <p>Create, review, and update job posts from a single workspace.</p>
+  </div>
+
+  <div class="section-stats">
+    <div class="stat-chip">
+      <span class="stat-label">Visible jobs</span>
+      <strong>{{ total }}</strong>
+    </div>
+    <div class="stat-chip accent">
+      <span class="stat-label">Mode</span>
+      <strong>{{ selectedJobId ? 'Edit' : 'Create' }}</strong>
+    </div>
   </div>
 </section>
 
 <mat-card class="filter-card">
   <div class="filter-grid">
-    <mat-form-field appearance="outline"> 
+    <mat-form-field appearance="outline">
       <mat-label>Search</mat-label>
-      <input matInput [(ngModel)]="search" placeholder="Title or company" />
+      <input matInput [(ngModel)]="search" placeholder="Search by title or keyword" />
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -24,95 +36,225 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Location</mat-label>
-      <input matInput [(ngModel)]="locationFilter" placeholder="City" />
+      <input matInput [(ngModel)]="locationFilter" placeholder="Filter by city" />
     </mat-form-field>
 
     <div class="filter-actions">
-      <button mat-flat-button color="primary" (click)="applyFilters()">Apply</button>
-      <button mat-stroked-button (click)="clearFilters()">Clear</button>
+      <button mat-flat-button color="primary" type="button" (click)="applyFilters()">Apply</button>
+      <button mat-stroked-button type="button" (click)="clearFilters()">Clear</button>
     </div>
   </div>
 </mat-card>
 
-<div class="grid-2">
-  <mat-card>
-    <h3>{{ selectedJobId ? 'Edit Job' : 'Create Job' }}</h3>
+<div class="workspace-grid">
+  <mat-card class="panel panel-form">
+    <div class="panel-header">
+      <div>
+        <span class="eyebrow">{{ selectedJobId ? 'Edit Job' : 'Create Job' }}</span>
+        <h3>{{ selectedJobId ? 'Update posting details' : 'Publish a new job posting' }}</h3>
+      </div>
+      <div class="loading-badge" *ngIf="editingJobLoading">Loading job details...</div>
+    </div>
 
-    <form [formGroup]="form" class="form-grid" (ngSubmit)="onSubmit()">
-      <mat-form-field appearance="outline">
-        <mat-label>Title</mat-label>
-        <input matInput formControlName="title" />
-        <mat-error *ngIf="form.get('title')?.touched && form.get('title')?.hasError('required')">
-          Title is required.
-        </mat-error>
-      </mat-form-field>
+    <form [formGroup]="form" class="job-form" (ngSubmit)="onSubmit()">
+      <div class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Title</mat-label>
+          <input matInput formControlName="title" />
+          <mat-error *ngIf="form.get('title')?.touched && form.get('title')?.hasError('required')">
+            Title is required.
+          </mat-error>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Company</mat-label>
-        <input matInput formControlName="company" />
-        <mat-error *ngIf="form.get('company')?.touched && form.get('company')?.hasError('required')">
-          Company is required.
-        </mat-error>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Company</mat-label>
+          <input matInput formControlName="company" />
+          <mat-error *ngIf="form.get('company')?.touched && form.get('company')?.hasError('required')">
+            Company is required.
+          </mat-error>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Location</mat-label>
-        <input matInput formControlName="location" [matAutocomplete]="locAuto" placeholder="Type or select location" />
-        <mat-autocomplete #locAuto="matAutocomplete">
-          <mat-option *ngFor="let loc of filteredLocations" [value]="loc.name">
-            {{ loc.name }}
-          </mat-option>
-        </mat-autocomplete>
-        <mat-error *ngIf="form.get('location')?.touched && form.get('location')?.hasError('required')">
-          Location is required.
-        </mat-error>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Category</mat-label>
+          <mat-select formControlName="category">
+            <mat-option value="">Select category</mat-option>
+            <mat-option *ngFor="let category of categoryOptions" [value]="category">
+              {{ category }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="form.get('category')?.touched && form.get('category')?.hasError('required')">
+            Category is required.
+          </mat-error>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Category</mat-label>
-        <mat-select formControlName="category">
-          <mat-option value="">Select Category</mat-option>
-          <mat-option *ngFor="let category of categoryOptions" [value]="category">
-            {{ category }}
-          </mat-option>
-        </mat-select>
-        <mat-error *ngIf="form.get('category')?.touched && form.get('category')?.hasError('required')">
-          Category is required.
-        </mat-error>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Experience Level</mat-label>
+          <mat-select formControlName="experienceLevel">
+            <mat-option value="">Select experience level</mat-option>
+            <mat-option *ngFor="let level of experienceLevelOptions" [value]="level">
+              {{ level | titlecase }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="form.get('experienceLevel')?.touched && form.get('experienceLevel')?.hasError('required')">
+            Experience level is required.
+          </mat-error>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Experience Level</mat-label>
-        <mat-select formControlName="experienceLevel">
-          <mat-option value="intern">Intern</mat-option>
-          <mat-option value="junior">Junior</mat-option>
-          <mat-option value="mid">Mid</mat-option>
-          <mat-option value="senior">Senior</mat-option>
-          <mat-option value="lead">Lead</mat-option>
-        </mat-select>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Job Type</mat-label>
+          <mat-select formControlName="jobType">
+            <mat-option value="">Select job type</mat-option>
+            <mat-option *ngFor="let option of jobTypeOptions" [value]="option">
+              {{ option }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="form.get('jobType')?.touched && form.get('jobType')?.hasError('required')">
+            Job type is required.
+          </mat-error>
+        </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Salary (annual)</mat-label>
-        <input matInput type="number" formControlName="salary" />
-        <mat-error *ngIf="form.get('salary')?.touched && form.get('salary')?.hasError('required')">
-          Salary is required.
-        </mat-error>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Salary Range</mat-label>
+          <input matInput formControlName="salaryRange" placeholder="e.g. 8-12 LPA" />
+        </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Description</mat-label>
-        <textarea matInput rows="4" formControlName="description"></textarea>
-        <mat-error *ngIf="form.get('description')?.touched && form.get('description')?.hasError('required')">
-          Description is required.
-        </mat-error>
-        <mat-error *ngIf="form.get('description')?.touched && form.get('description')?.hasError('minlength')">
-          Description must be at least 20 characters.
-        </mat-error>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Exact Salary</mat-label>
+          <input matInput type="number" formControlName="exactSalary" placeholder="450000" />
+          <mat-error *ngIf="form.get('exactSalary')?.touched && form.get('exactSalary')?.hasError('required')">
+            Exact salary is required.
+          </mat-error>
+          <mat-error *ngIf="form.get('exactSalary')?.touched && form.get('exactSalary')?.hasError('min')">
+            Salary cannot be negative.
+          </mat-error>
+        </mat-form-field>
 
-      <div class="row-actions full-width">
-        <button mat-flat-button color="primary" type="submit" [disabled]="submitting">
+        <mat-form-field appearance="outline">
+          <mat-label>Location</mat-label>
+          <input matInput formControlName="location" [matAutocomplete]="locAuto" placeholder="Type or select location" />
+          <mat-autocomplete #locAuto="matAutocomplete">
+            <mat-option *ngFor="let loc of filteredLocations" [value]="loc.name">
+              {{ loc.name }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-error *ngIf="form.get('location')?.touched && form.get('location')?.hasError('required')">
+            Location is required.
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Degree</mat-label>
+          <input matInput formControlName="degree" placeholder="e.g. B.Tech / MCA" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="4" formControlName="description" placeholder="Detailed role description"></textarea>
+          <mat-hint align="end">
+            {{ (form.get('description')?.value || '').length }}/{{ minDescriptionLength }} min
+          </mat-hint>
+          <mat-error *ngIf="form.get('description')?.touched && form.get('description')?.hasError('required')">
+            Description is required.
+          </mat-error>
+          <mat-error *ngIf="form.get('description')?.touched && form.get('description')?.hasError('minlength')">
+            Description must be at least {{ minDescriptionLength }} characters.
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Short Description</mat-label>
+          <textarea matInput rows="4" formControlName="shortDescription" placeholder="Write a concise overview of the role"></textarea>
+          <mat-hint align="end">
+            {{ (form.get('shortDescription')?.value || '').length }}/{{ minDescriptionLength }} min
+          </mat-hint>
+          <mat-error *ngIf="form.get('shortDescription')?.touched && form.get('shortDescription')?.hasError('minlength')">
+            Short description must be at least {{ minDescriptionLength }} characters.
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="dynamic-grid">
+        <section class="dynamic-card" formArrayName="responsibilities">
+          <div class="dynamic-header">
+            <div>
+              <h4>Responsibilities</h4>
+              <p>Outline the day-to-day expectations.</p>
+            </div>
+            <button mat-stroked-button type="button" (click)="addResponsibility()">
+              <mat-icon>add</mat-icon>
+              Add
+            </button>
+          </div>
+
+          <div class="dynamic-list">
+            <div class="dynamic-row" *ngFor="let control of responsibilities.controls; let i = index; trackBy: trackByIndex">
+              <mat-form-field appearance="outline" class="dynamic-field">
+                <mat-label>Responsibility {{ i + 1 }}</mat-label>
+                <input matInput [formControlName]="i" />
+              </mat-form-field>
+
+              <button mat-icon-button color="warn" type="button" (click)="removeResponsibility(i)" aria-label="Remove responsibility">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="dynamic-card" formArrayName="skills">
+          <div class="dynamic-header">
+            <div>
+              <h4>Skills</h4>
+              <p>Capture the core skills required.</p>
+            </div>
+            <button mat-stroked-button type="button" (click)="addSkill()">
+              <mat-icon>add</mat-icon>
+              Add
+            </button>
+          </div>
+
+          <div class="dynamic-list">
+            <div class="dynamic-row" *ngFor="let control of skills.controls; let i = index; trackBy: trackByIndex">
+              <mat-form-field appearance="outline" class="dynamic-field">
+                <mat-label>Skill {{ i + 1 }}</mat-label>
+                <input matInput [formControlName]="i" />
+              </mat-form-field>
+
+              <button mat-icon-button color="warn" type="button" (click)="removeSkill(i)" aria-label="Remove skill">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="dynamic-card" formArrayName="benefits">
+          <div class="dynamic-header">
+            <div>
+              <h4>Benefits</h4>
+              <p>Highlight what candidates receive.</p>
+            </div>
+            <button mat-stroked-button type="button" (click)="addBenefit()">
+              <mat-icon>add</mat-icon>
+              Add
+            </button>
+          </div>
+
+          <div class="dynamic-list">
+            <div class="dynamic-row" *ngFor="let control of benefits.controls; let i = index; trackBy: trackByIndex">
+              <mat-form-field appearance="outline" class="dynamic-field">
+                <mat-label>Benefit {{ i + 1 }}</mat-label>
+                <input matInput [formControlName]="i" />
+              </mat-form-field>
+
+              <button mat-icon-button color="warn" type="button" (click)="removeBenefit(i)" aria-label="Remove benefit">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="row-actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="submitting || editingJobLoading">
           {{ submitting ? 'Saving...' : (selectedJobId ? 'Update Job' : 'Create Job') }}
         </button>
         <button *ngIf="selectedJobId" mat-stroked-button type="button" (click)="cancelEdit()">Cancel</button>
@@ -120,59 +262,153 @@
     </form>
   </mat-card>
 
-  <mat-card>
-    <h3>Job List</h3>
-
-    <div class="table-wrap" *ngIf="!loading; else loadingTpl">
-      <table mat-table [dataSource]="jobs" class="mat-elevation-z0">
-        <ng-container matColumnDef="title">
-          <th mat-header-cell *matHeaderCellDef>Title</th>
-          <td mat-cell *matCellDef="let item">{{ item.title }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="company">
-          <th mat-header-cell *matHeaderCellDef>Company</th>
-          <td mat-cell *matCellDef="let item">{{ item.company }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="location">
-          <th mat-header-cell *matHeaderCellDef>Location</th>
-          <td mat-cell *matCellDef="let item">{{ item.location }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="experienceLevel">
-          <th mat-header-cell *matHeaderCellDef>Level</th>
-          <td mat-cell *matCellDef="let item">{{ item.experienceLevel | titlecase }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="salary">
-          <th mat-header-cell *matHeaderCellDef>Salary</th>
-          <td mat-cell *matCellDef="let item">{{ item.salary | currency:'INR':'symbol':'1.0-0' }}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>Actions</th>
-          <td mat-cell *matCellDef="let item">
-            <button mat-button color="primary" (click)="editJob(item)">Edit</button>
-            <button mat-button color="warn" (click)="deleteJob(item._id)">Delete</button>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-      </table>
-
-      <mat-paginator
-        [length]="total"
-        [pageIndex]="page - 1"
-        [pageSize]="limit"
-        [pageSizeOptions]="[5, 10, 25, 50]"
-        (page)="onPageChange($event)"
-      ></mat-paginator>
+  <mat-card class="panel panel-preview">
+    <div class="panel-header">
+      <div>
+        <span class="eyebrow">Live Preview</span>
+        <h3>Posting Summary</h3>
+      </div>
+      <span class="preview-mode">{{ previewJob.jobType || 'Draft' }}</span>
     </div>
 
-    <ng-template #loadingTpl>
-      <div class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
-    </ng-template>
+    <div class="preview-hero">
+      <span class="preview-category">{{ previewJob.category || 'Category' }}</span>
+      <h3>{{ previewJob.title || 'Job title preview' }}</h3>
+      <p>{{ previewJob.shortDescription || 'Your short description will appear here as you fill the form.' }}</p>
+    </div>
+
+    <div class="preview-meta">
+      <div class="meta-card">
+        <span>Location</span>
+        <strong>{{ previewJob.location || 'Not set' }}</strong>
+      </div>
+      <div class="meta-card">
+        <span>Experience Level</span>
+        <strong>{{ (previewJob.experienceLevel || previewJob.experience || 'Not set') | titlecase }}</strong>
+      </div>
+      <div class="meta-card">
+        <span>Salary Range</span>
+        <strong>{{ previewJob.salaryRange || 'Not set' }}</strong>
+      </div>
+      <div class="meta-card">
+        <span>Exact Salary</span>
+        <strong>{{ previewJob.exactSalary ? (previewJob.exactSalary | currency:'INR':'symbol':'1.0-0') : 'Not set' }}</strong>
+      </div>
+      <div class="meta-card">
+        <span>Degree</span>
+        <strong>{{ previewJob.degree || 'Not set' }}</strong>
+      </div>
+    </div>
+
+    <div class="preview-section">
+      <div class="preview-section-head">
+        <h4>Responsibilities</h4>
+        <span>{{ (previewJob.responsibilities || []).length }}</span>
+      </div>
+      <ul *ngIf="(previewJob.responsibilities || []).length; else emptyResponsibilities">
+        <li *ngFor="let item of previewJob.responsibilities">{{ item }}</li>
+      </ul>
+      <ng-template #emptyResponsibilities>
+        <p class="empty-copy">No responsibilities added yet.</p>
+      </ng-template>
+    </div>
+
+    <div class="preview-section">
+      <div class="preview-section-head">
+        <h4>Skills</h4>
+        <span>{{ (previewJob.skills || []).length }}</span>
+      </div>
+      <div class="chip-list" *ngIf="(previewJob.skills || []).length; else emptySkills">
+        <span class="chip" *ngFor="let item of previewJob.skills">{{ item }}</span>
+      </div>
+      <ng-template #emptySkills>
+        <p class="empty-copy">No skills added yet.</p>
+      </ng-template>
+    </div>
+
+    <div class="preview-section">
+      <div class="preview-section-head">
+        <h4>Benefits</h4>
+        <span>{{ (previewJob.benefits || []).length }}</span>
+      </div>
+      <ul *ngIf="(previewJob.benefits || []).length; else emptyBenefits">
+        <li *ngFor="let item of previewJob.benefits">{{ item }}</li>
+      </ul>
+      <ng-template #emptyBenefits>
+        <p class="empty-copy">No benefits added yet.</p>
+      </ng-template>
+    </div>
   </mat-card>
 </div>
+
+<mat-card class="panel listing-card">
+  <div class="panel-header">
+    <div>
+      <span class="eyebrow">Current Listings</span>
+      <h3>Manage posted jobs</h3>
+    </div>
+  </div>
+
+  <div class="warning-banner" *ngIf="showJobTypeBackendWarning">
+    Backend response is missing job type for some records. Job type values are shown from local fallback where available.
+  </div>
+
+  <div class="table-wrap" *ngIf="!loading; else loadingTpl">
+    <table mat-table [dataSource]="jobs" class="mat-elevation-z0">
+      <ng-container matColumnDef="title">
+        <th mat-header-cell *matHeaderCellDef>Title</th>
+        <td mat-cell *matCellDef="let item">{{ item.title }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="company">
+        <th mat-header-cell *matHeaderCellDef>Company</th>
+        <td mat-cell *matCellDef="let item">{{ item.company || 'N/A' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="category">
+        <th mat-header-cell *matHeaderCellDef>Category</th>
+        <td mat-cell *matCellDef="let item">{{ item.category || 'N/A' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="jobType">
+        <th mat-header-cell *matHeaderCellDef>Job Type</th>
+        <td mat-cell *matCellDef="let item">{{ getJobTypeLabel(item) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="location">
+        <th mat-header-cell *matHeaderCellDef>Location</th>
+        <td mat-cell *matCellDef="let item">{{ item.location || 'N/A' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let item">
+          <div class="table-actions">
+            <button mat-button color="primary" type="button" (click)="editJob(item)">Edit</button>
+            <button mat-button color="warn" type="button" (click)="deleteJob(item._id)">Delete</button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+
+    <div class="empty-table" *ngIf="!jobs.length">
+      <h4>No jobs found</h4>
+      <p>Adjust filters or create a new posting from the form above.</p>
+    </div>
+
+    <mat-paginator
+      [length]="total"
+      [pageIndex]="page - 1"
+      [pageSize]="limit"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      (page)="onPageChange($event)"
+    ></mat-paginator>
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
+  </ng-template>
+</mat-card>

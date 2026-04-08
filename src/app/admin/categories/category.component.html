@@ -1,0 +1,122 @@
+<section class="category-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Admin Panel</p>
+      <h1>Category Management</h1>
+      <p class="page-copy">Create, update, and remove categories used across the admin experience.</p>
+    </div>
+    <div class="page-stat">
+      <span>Total categories</span>
+      <strong>{{ categories.length }}</strong>
+    </div>
+  </header>
+
+  <div class="feedback-stack" *ngIf="successMessage || errorMessage">
+    <div class="feedback success" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+    <div class="feedback error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+  </div>
+
+  <div class="category-layout">
+    <section class="card form-card">
+      <div class="card-head">
+        <div>
+          <h2>{{ isEditMode ? 'Edit Category' : 'Create Category' }}</h2>
+          <p>{{ isEditMode ? 'Update the selected category details.' : 'Add a new category to the platform.' }}</p>
+        </div>
+        <button class="ghost-button" type="button" *ngIf="isEditMode" (click)="resetForm()">
+          Cancel
+        </button>
+      </div>
+
+      <form [formGroup]="categoryForm" (ngSubmit)="submitCategory()" class="category-form" novalidate>
+        <div class="field-group">
+          <label for="category-name">Name</label>
+          <input id="category-name" type="text" formControlName="name" placeholder="Enter category name" />
+          <small class="field-error" *ngIf="categoryForm.controls.name.touched && categoryForm.controls.name.invalid">
+            Name is required.
+          </small>
+        </div>
+
+        <div class="field-group">
+          <label for="category-slug">Slug</label>
+          <input id="category-slug" type="text" formControlName="slug" placeholder="software-engineering" />
+        </div>
+
+        <div class="field-group full-width">
+          <label for="category-description">Description</label>
+          <textarea
+            id="category-description"
+            rows="5"
+            formControlName="description"
+            placeholder="Write a short description for this category"
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="submitting">
+            {{ submitting ? (isEditMode ? 'Updating...' : 'Creating...') : (isEditMode ? 'Update Category' : 'Create Category') }}
+          </button>
+          <button class="secondary-button" type="button" (click)="resetForm()" [disabled]="submitting">
+            Reset Form
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card list-card">
+      <div class="card-head">
+        <div>
+          <h2>Category List</h2>
+          <p>Review and manage existing categories.</p>
+        </div>
+        <button class="ghost-button" type="button" (click)="loadCategories()" [disabled]="loading">
+          {{ loading ? 'Refreshing...' : 'Refresh' }}
+        </button>
+      </div>
+
+      <div class="table-shell" *ngIf="categories.length; else emptyState">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Slug</th>
+              <th>Description</th>
+              <th class="actions-column">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let category of categories; trackBy: trackByCategoryId">
+              <td>{{ category.name }}</td>
+              <td>{{ category.slug || '-' }}</td>
+              <td>{{ category.description || '-' }}</td>
+              <td class="actions-column">
+                <button class="text-button" type="button" (click)="editCategory(category)">Edit</button>
+                <button
+                  class="text-button danger"
+                  type="button"
+                  (click)="deleteCategory(category)"
+                  [disabled]="deletingCategoryId === category._id"
+                >
+                  {{ deletingCategoryId === category._id ? 'Deleting...' : 'Delete' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #emptyState>
+        <div class="empty-state">
+          <h3>{{ loading ? 'Loading categories...' : 'No categories yet' }}</h3>
+          <p>
+            {{ loading ? 'Fetching the latest category data.' : 'Create your first category using the form on the left.' }}
+          </p>
+        </div>
+      </ng-template>
+    </section>
+  </div>
+</section>

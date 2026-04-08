@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Job, PaginatedResponse } from '../../models/job.model';
@@ -11,17 +11,27 @@ import { LocationService } from '../../services/location.service';
 @Component({
   selector: 'app-jobs',
   templateUrl: './jobs.component.html',
-  styleUrls: ['./jobs.component.css'],
+  styleUrls: ['./jobs.component.scss'],
   standalone: false
 })
 export class JobsComponent implements OnInit {
   jobs: Job[] = [];
-  displayedColumns = ['title', 'company', 'location', 'experienceLevel', 'salary', 'actions'];
+  displayedColumns = ['title', 'company', 'category', 'jobType', 'location', 'actions'];
+  private readonly jobTypeOverridesKey = 'admin_job_type_overrides';
 
   loading = false;
   total = 0;
   page = 1;
   limit = 10;
+  readonly minDescriptionLength = 30;
+  readonly jobTypeOptions: Array<NonNullable<Job['jobType']>> = ['Full Time', 'Part Time', 'Remote'];
+  readonly experienceLevelOptions: Array<NonNullable<Job['experienceLevel']>> = [
+    'intern',
+    'junior',
+    'mid',
+    'senior',
+    'lead'
+  ];
 
   readonly categoryOptions: string[] = [
     'Technical & Digital Transformation',
@@ -37,6 +47,8 @@ export class JobsComponent implements OnInit {
   locationFilter = '';
   selectedJobId: string | null = null;
   submitting = false;
+  editingJobLoading = false;
+  showJobTypeBackendWarning = false;
 
   readonly defaultLocations: Location[] = [
     { id: 1, name: 'Delhi' },
@@ -49,28 +61,53 @@ export class JobsComponent implements OnInit {
   loadingLocations = false;
   filteredLocations: Location[] = this.defaultLocations;
 
-  form;
+  readonly form = this.fb.group({
+    title: ['', Validators.required],
+    company: ['', Validators.required],
+    category: ['', Validators.required],
+    experienceLevel: ['', Validators.required],
+    jobType: ['', Validators.required],
+    salaryRange: [''],
+    exactSalary: [null as number | null, [Validators.required, Validators.min(0)]],
+    location: ['', Validators.required],
+    description: ['', [Validators.required, Validators.minLength(this.minDescriptionLength)]],
+    shortDescription: ['', Validators.minLength(this.minDescriptionLength)],
+    degree: [''],
+    responsibilities: this.fb.array([this.createDynamicFieldControl()]),
+    skills: this.fb.array([this.createDynamicFieldControl()]),
+    benefits: this.fb.array([this.createDynamicFieldControl()])
+  });
 
-  constructor(private fb: FormBuilder, private jobService: JobService, private locationService: LocationService, private snackBar: MatSnackBar) {
-    this.form = this.fb.group({
-      title: ['', Validators.required],
-      company: ['', Validators.required],
-      location: ['', Validators.required],
-      category: ['', Validators.required],
-      experienceLevel: ['mid', Validators.required],
-      salary: [null as number | null, [Validators.required, Validators.min(0)]],
-      description: ['', [Validators.required, Validators.minLength(20)]]
-    });
-  }
+  constructor(
+    private fb: FormBuilder,
+    private jobService: JobService,
+    private locationService: LocationService,
+    private snackBar: MatSnackBar
+  ) {}
 
   ngOnInit(): void {
     this.loadLocations();
     this.loadJobs();
-    
-    // Listen to location field changes for autocomplete filtering
+
     this.form.get('location')?.valueChanges.subscribe((value: string | null) => {
       this.filterLocations(value || '');
     });
+  }
+
+  get responsibilities(): FormArray<FormControl<string | null>> {
+    return this.form.get('responsibilities') as FormArray<FormControl<string | null>>;
+  }
+
+  get skills(): FormArray<FormControl<string | null>> {
+    return this.form.get('skills') as FormArray<FormControl<string | null>>;
+  }
+
+  get benefits(): FormArray<FormControl<string | null>> {
+    return this.form.get('benefits') as FormArray<FormControl<string | null>>;
+  }
+
+  get previewJob(): Partial<Job> {
+    return this.buildJobPayload();
   }
 
   loadLocations(): void {
@@ -113,12 +150,16 @@ export class JobsComponent implements OnInit {
       })
       .subscribe({
         next: (res: PaginatedResponse<Job>) => {
-          this.jobs = res.data;
+          this.showJobTypeBackendWarning = res.data.some(
+            (job) => !((job.jobType ?? job.type ?? job.employmentType ?? '').toString().trim())
+          );
+          this.jobs = this.applyLocalJobTypeOverrides(res.data);
           this.total = res.total;
           this.loading = false;
         },
         error: (err: HttpErrorResponse) => {
           this.loading = false;
+          this.showJobTypeBackendWarning = false;
           this.snackBar.open(this.getErrorMessage(err, 'Failed to load jobs. Check API connection.'), 'Close', {
             duration: 4000
           });
@@ -141,22 +182,28 @@ export class JobsComponent implements OnInit {
 
   editJob(job: Job): void {
     this.selectedJobId = job._id;
-    this.form.patchValue({
-      title: job.title,
-      company: job.company,
-      location: job.location,
-      category: job.category,
-      experienceLevel: job.experienceLevel || 'mid',
-      salary: job.salary ?? null,
-      description: job.description
+    this.editingJobLoading = true;
+
+    this.jobService.getJobById(job._id).subscribe({
+      next: (fullJob: Job) => {
+        this.editingJobLoading = false;
+        this.patchForm(fullJob);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.editingJobLoading = false;
+        this.selectedJobId = null;
+        this.snackBar.open(this.getErrorMessage(err, 'Failed to load the job for editing.'), 'Close', {
+          duration: 4000
+        });
+      }
     });
   }
 
   cancelEdit(): void {
     this.selectedJobId = null;
-    this.form.reset({
-      experienceLevel: 'mid'
-    });
+    this.patchForm({});
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
   }
 
   onSubmit(): void {
@@ -168,29 +215,30 @@ export class JobsComponent implements OnInit {
       return;
     }
 
-    const raw = this.form.getRawValue();
-    const payload: Partial<Job> = {
-      title: (raw.title ?? '').trim(),
-      company: (raw.company ?? '').trim(),
-      location: (raw.location ?? '').trim(),
-      category: (raw.category ?? '').trim(),
-      experienceLevel: (raw.experienceLevel ?? 'mid') as Job['experienceLevel'],
-      salary: raw.salary ?? 0,
-      description: (raw.description ?? '').trim()
-    };
+    const payload = this.buildJobPayload();
 
-    const request$ = this.selectedJobId
-      ? this.jobService.updateJob(this.selectedJobId, payload)
+    const isEditMode = !!this.selectedJobId;
+    const request$ = isEditMode
+      ? this.jobService.updateJob(this.selectedJobId as string, payload)
       : this.jobService.createJob(payload);
 
     this.submitting = true;
 
     request$.subscribe({
-      next: () => {
+      next: (savedJob: Job) => {
         this.submitting = false;
-        this.snackBar.open(this.selectedJobId ? 'Job updated' : 'Job created', 'Close', {
+        const submittedType = payload.jobType ?? this.extractJobType(payload);
+        if (savedJob?._id && submittedType) {
+          this.saveJobTypeOverride(savedJob._id, submittedType);
+        }
+        this.snackBar.open(isEditMode ? 'Job updated successfully.' : 'Job created successfully.', 'Close', {
           duration: 2500
         });
+        if (!isEditMode) {
+          this.search = '';
+          this.categoryFilter = '';
+          this.locationFilter = '';
+        }
         this.page = 1;
         this.cancelEdit();
         this.loadJobs();
@@ -202,6 +250,34 @@ export class JobsComponent implements OnInit {
         });
       }
     });
+  }
+
+  addResponsibility(): void {
+    this.responsibilities.push(this.createDynamicFieldControl());
+  }
+
+  removeResponsibility(index: number): void {
+    this.removeDynamicField(this.responsibilities, index);
+  }
+
+  addSkill(): void {
+    this.skills.push(this.createDynamicFieldControl());
+  }
+
+  removeSkill(index: number): void {
+    this.removeDynamicField(this.skills, index);
+  }
+
+  addBenefit(): void {
+    this.benefits.push(this.createDynamicFieldControl());
+  }
+
+  removeBenefit(index: number): void {
+    this.removeDynamicField(this.benefits, index);
+  }
+
+  trackByIndex(index: number): number {
+    return index;
   }
 
   deleteJob(id: string): void {
@@ -255,5 +331,231 @@ export class JobsComponent implements OnInit {
     this.page = event.pageIndex + 1;
     this.limit = event.pageSize;
     this.loadJobs();
+  }
+
+  private patchForm(job: Partial<Job>): void {
+    const normalizedExperienceLevel = job.experienceLevel ?? this.mapExperienceLevel(job.experience ?? '') ?? '';
+    const normalizedJobType = this.extractJobType(job);
+
+    this.form.patchValue({
+      title: job.title ?? '',
+      company: job.company ?? '',
+      category: job.category ?? '',
+      experienceLevel: normalizedExperienceLevel,
+      jobType: normalizedJobType,
+      salaryRange: job.salaryRange ?? '',
+      exactSalary: job.exactSalary ?? job.salary ?? null,
+      location: job.location ?? '',
+      description: job.description ?? job.shortDescription ?? '',
+      shortDescription: job.shortDescription ?? job.description ?? '',
+      degree: job.degree ?? ''
+    });
+
+    this.setDynamicFieldValues(this.responsibilities, job.responsibilities);
+    this.setDynamicFieldValues(this.skills, job.skills);
+    this.setDynamicFieldValues(this.benefits, job.benefits);
+  }
+
+  private buildJobPayload(): Partial<Job> {
+    const raw = this.form.getRawValue();
+    const exactSalary = raw.exactSalary;
+    const normalizedExperienceLevel = (raw.experienceLevel ?? '').trim() as Job['experienceLevel'];
+    const normalizedJobType = (raw.jobType ?? '').trim() as Job['jobType'];
+    const normalizedSalary =
+      typeof exactSalary === 'number' ? exactSalary : exactSalary ? Number(exactSalary) : null;
+    const normalizedDescription = (raw.description ?? '').trim();
+    const normalizedShortDescription = (raw.shortDescription ?? '').trim();
+
+    return {
+      title: (raw.title ?? '').trim(),
+      company: (raw.company ?? '').trim(),
+      category: (raw.category ?? '').trim(),
+      experience: normalizedExperienceLevel,
+      experienceLevel: normalizedExperienceLevel,
+      jobType: normalizedJobType,
+      type: this.toApiType(normalizedJobType),
+      salaryRange: (raw.salaryRange ?? '').trim(),
+      exactSalary: normalizedSalary,
+      salary: normalizedSalary ?? undefined,
+      location: (raw.location ?? '').trim(),
+      description: normalizedDescription || normalizedShortDescription,
+      shortDescription: normalizedShortDescription || normalizedDescription,
+      degree: (raw.degree ?? '').trim(),
+      responsibilities: this.toCleanStringArray(this.responsibilities),
+      skills: this.toCleanStringArray(this.skills),
+      benefits: this.toCleanStringArray(this.benefits)
+    };
+  }
+
+  private mapExperienceLevel(experience: string): Job['experienceLevel'] | undefined {
+    const value = experience.toLowerCase();
+
+    if (!value) {
+      return undefined;
+    }
+
+    if (value.includes('intern')) {
+      return 'intern';
+    }
+
+    if (value.includes('junior') || value.includes('fresher')) {
+      return 'junior';
+    }
+
+    if (value.includes('senior')) {
+      return 'senior';
+    }
+
+    if (value.includes('lead') || value.includes('principal')) {
+      return 'lead';
+    }
+
+    const matchedYears = value.match(/(\d+)/);
+    if (matchedYears) {
+      const years = Number(matchedYears[1]);
+
+      if (years <= 1) {
+        return 'intern';
+      }
+
+      if (years <= 3) {
+        return 'junior';
+      }
+
+      if (years <= 6) {
+        return 'mid';
+      }
+
+      if (years <= 10) {
+        return 'senior';
+      }
+
+      return 'lead';
+    }
+
+    return undefined;
+  }
+
+  getJobTypeLabel(job: Job): string {
+    return this.extractJobType(job) || 'N/A';
+  }
+
+  private extractJobType(job: Partial<Job>): Job['jobType'] | '' {
+    const raw = (job.jobType ?? job.type ?? job.employmentType ?? '').toString().trim().toLowerCase();
+
+    if (!raw) {
+      return '';
+    }
+
+    if (raw === 'full time' || raw === 'full-time') {
+      return 'Full Time';
+    }
+
+    if (raw === 'part time' || raw === 'part-time') {
+      return 'Part Time';
+    }
+
+    if (raw === 'remote') {
+      return 'Remote';
+    }
+
+    return '';
+  }
+
+  private toApiType(jobType: Job['jobType'] | ''): string | undefined {
+    if (!jobType) {
+      return undefined;
+    }
+
+    if (jobType === 'Full Time') {
+      return 'full-time';
+    }
+
+    if (jobType === 'Part Time') {
+      return 'part-time';
+    }
+
+    return 'remote';
+  }
+
+  private applyLocalJobTypeOverrides(jobs: Job[]): Job[] {
+    const overrides = this.getJobTypeOverrides();
+
+    return jobs.map((job) => {
+      if (!job?._id) {
+        return job;
+      }
+
+      const existingType = this.extractJobType(job);
+      const overrideType = overrides[job._id];
+
+      if (existingType || !overrideType) {
+        return job;
+      }
+
+      return {
+        ...job,
+        jobType: overrideType
+      };
+    });
+  }
+
+  private saveJobTypeOverride(jobId: string, jobType: Job['jobType'] | ''): void {
+    if (!jobType) {
+      return;
+    }
+
+    const overrides = this.getJobTypeOverrides();
+    overrides[jobId] = jobType;
+    localStorage.setItem(this.jobTypeOverridesKey, JSON.stringify(overrides));
+  }
+
+  private getJobTypeOverrides(): Record<string, Job['jobType']> {
+    const raw = localStorage.getItem(this.jobTypeOverridesKey);
+
+    if (!raw) {
+      return {};
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as Record<string, Job['jobType']>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private setDynamicFieldValues(fieldArray: FormArray<FormControl<string | null>>, values?: string[]): void {
+    fieldArray.clear();
+
+    const cleanValues = (values ?? []).filter((value) => typeof value === 'string' && value.trim().length > 0);
+
+    if (cleanValues.length === 0) {
+      fieldArray.push(this.createDynamicFieldControl());
+      return;
+    }
+
+    cleanValues.forEach((value) => {
+      fieldArray.push(this.createDynamicFieldControl(value));
+    });
+  }
+
+  private toCleanStringArray(fieldArray: FormArray<FormControl<string | null>>): string[] {
+    return fieldArray.controls
+      .map((control) => (control.value ?? '').trim())
+      .filter((value) => value.length > 0);
+  }
+
+  private removeDynamicField(fieldArray: FormArray<FormControl<string | null>>, index: number): void {
+    if (fieldArray.length === 1) {
+      fieldArray.at(0).setValue('');
+      return;
+    }
+
+    fieldArray.removeAt(index);
+  }
+
+  private createDynamicFieldControl(value = ''): FormControl<string | null> {
+    return this.fb.control(value);
   }
 }

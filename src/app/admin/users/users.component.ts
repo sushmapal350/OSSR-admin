@@ -121,6 +121,10 @@ export class UsersComponent implements OnInit {
     const responseError = err?.error;
 
     if (typeof responseError === 'string' && responseError.trim()) {
+      const maybeHtml = responseError.trim().toLowerCase();
+      if (maybeHtml.startsWith('<!doctype html') || maybeHtml.startsWith('<html')) {
+        return fallback;
+      }
       return responseError;
     }
 

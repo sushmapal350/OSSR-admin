@@ -25,7 +25,7 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { JobsComponent } from './jobs/jobs.component';
 import { UsersComponent } from './users/users.component';
 import { ApplicationsComponent } from './applications/applications.component';
-import { CategoriesComponent } from './categories/categories.component';
+import { CategoryComponent } from './categories/category.component';
 import { AdminLoginComponent } from './login/admin-login.component';
 
 @NgModule({
@@ -35,7 +35,7 @@ import { AdminLoginComponent } from './login/admin-login.component';
     JobsComponent,
     UsersComponent,
     ApplicationsComponent,
-    CategoriesComponent,
+    CategoryComponent,
     AdminLoginComponent
   ],
   imports: [
