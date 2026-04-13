@@ -13,6 +13,15 @@
   border: 1px solid #efddd3;
 }
 
+.applications-card {
+  border: 1px solid #efddd3;
+  box-shadow: none;
+}
+
+.applications-card ::ng-deep .mat-mdc-card-content {
+  padding: 0;
+}
+
 .filter-row {
   display: flex;
   gap: 10px;
@@ -32,77 +41,194 @@
   width: 140px;
 }
 
-.short-desc {
+.description-toggle {
   max-width: 360px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #59453a;
-  display: -webkit-box;
-  line-clamp: 2;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.4;
+  font: inherit;
 }
 
-.cv-actions {
-  display: flex;
+.description-toggle:disabled {
+  cursor: default;
+  color: #9b887b;
+}
+
+.description-hint {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: #8c6f5e;
+}
+
+.status-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 86px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
-mat-chip.pending {
+.status-badge.pending {
   background: #fff4dd;
   color: #a06902;
 }
 
-mat-chip.shortlisted {
+.status-badge.selected {
   background: #e4f5df;
   color: #2e7d32;
 }
 
-mat-chip.rejected {
+.status-badge.rejected {
   background: #fde4e3;
   color: #ba1a1a;
 }
 
 .table-wrap {
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
 }
 
-.expanded-row {
-  height: 0;
+.applications-table {
+  width: 100%;
+  min-width: 980px;
+  table-layout: fixed;
 }
 
-.expanded-cell {
-  padding-top: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
+.applications-table th,
+.applications-table td {
+  box-sizing: border-box;
 }
 
-.details-panel {
-  margin: 0 0 10px;
-  padding: 12px 14px;
-  border: 1px solid #ead8cd;
-  border-radius: 10px;
-  background: #fffaf6;
+.applications-table .mat-mdc-header-cell,
+.applications-table .mat-mdc-cell {
+  padding: 18px 16px;
+  vertical-align: middle;
 }
 
-.details-panel h4 {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
+.applications-table .mat-mdc-header-cell {
+  white-space: nowrap;
 }
 
-.details-panel p {
-  margin: 0;
-  color: #4d3a2f;
-  white-space: pre-wrap;
-  line-height: 1.5;
+.applications-table .mat-column-applicant {
+  width: 20%;
 }
 
-.loading-wrap {
+.applications-table .mat-column-jobTitle {
+  width: 18%;
+}
+
+.applications-table .mat-column-status {
+  width: 12%;
+}
+
+.applications-table .mat-column-createdAt {
+  width: 14%;
+}
+
+.applications-table .mat-column-cv,
+.applications-table .mat-column-details {
+  width: 11%;
+}
+
+.applications-table .mat-column-actions {
+  width: 14%;
+}
+
+.state-wrap {
   min-height: 220px;
   display: grid;
   place-items: center;
+  gap: 12px;
+  text-align: center;
+  color: #5b473d;
+}
+
+.state-wrap.error,
+.state-wrap.empty {
+  padding: 32px 16px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(34, 24, 18, 0.5);
+}
+
+.details-modal {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 18px;
+  background: #fffdfb;
+  border: 1px solid #ead8cd;
+  box-shadow: 0 24px 60px rgba(52, 34, 24, 0.18);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 12px;
+  border-bottom: 1px solid #f1e2d8;
+}
+
+.modal-header h3 {
+  margin: 0;
+}
+
+.modal-header p {
+  margin: 4px 0 0;
+  color: #7f6658;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 20px 24px 24px;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.modal-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8b6b59;
+}
+
+.modal-grid p {
+  margin: 0;
+  color: #4d3a2f;
+}
+
+.modal-description {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-start;
 }
 
 @media (max-width: 768px) {
@@ -111,12 +237,26 @@ mat-chip.rejected {
     align-items: stretch;
   }
 
-  .cv-actions {
-    flex-direction: column;
-    align-items: stretch;
+  .applications-card ::ng-deep .mat-mdc-card-content {
+    padding: 0;
   }
 
-  .short-desc {
+  .description-toggle {
     max-width: 240px;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .details-modal {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .modal-grid {
+    grid-template-columns: 1fr;
   }
 }

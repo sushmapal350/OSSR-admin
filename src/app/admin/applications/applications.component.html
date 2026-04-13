@@ -8,8 +8,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Status</mat-label>
       <mat-select [(ngModel)]="statusFilter">
-        <mat-option value="">All</mat-option>
-        <mat-option *ngFor="let status of statuses" [value]="status">{{ status }}</mat-option>
+        <mat-option *ngFor="let option of filterOptions" [value]="option.value">{{ option.label }}</mat-option>
       </mat-select>
     </mat-form-field>
 
@@ -17,14 +16,33 @@
   </div>
 </mat-card>
 
-<mat-card>
-  <div class="table-wrap" *ngIf="!loading; else loadingTpl">
-    <table mat-table [dataSource]="applications" class="mat-elevation-z0" multiTemplateDataRows>
+<mat-card class="applications-card">
+  <div class="state-wrap" *ngIf="loading; else dataStateTpl">
+    <mat-spinner diameter="38"></mat-spinner>
+    <p>Loading applications...</p>
+  </div>
+
+  <ng-template #dataStateTpl>
+    <div class="state-wrap error" *ngIf="errorMessage; else contentTpl">
+      <p>{{ errorMessage }}</p>
+      <button mat-stroked-button color="primary" (click)="loadApplications()">Retry</button>
+    </div>
+  </ng-template>
+
+  <ng-template #contentTpl>
+    <div class="state-wrap empty" *ngIf="!applications.length; else tableTpl">
+      <p>No applications found</p>
+    </div>
+  </ng-template>
+
+  <ng-template #tableTpl>
+    <div class="table-wrap">
+      <table mat-table [dataSource]="applications" class="mat-elevation-z0 applications-table">
       <ng-container matColumnDef="applicant">
-        <th mat-header-cell *matHeaderCellDef>Applicant</th>
+        <th mat-header-cell *matHeaderCellDef>Applicant Name</th>
         <td mat-cell *matCellDef="let item">
-          <div class="main">{{ item.applicantName || '-' }}</div>
-          <div class="sub">{{ item.applicantEmail || '-' }}</div>
+          <div class="main">{{ getApplicantName(item) }}</div>
+          <div class="sub">{{ getApplicantEmail(item) }}</div>
         </td>
       </ng-container>
 
@@ -33,88 +51,94 @@
         <td mat-cell *matCellDef="let item">{{ getJobTitle(item) }}</td>
       </ng-container>
 
-      <ng-container matColumnDef="shortDescription">
-        <th mat-header-cell *matHeaderCellDef>Short Description</th>
-        <td mat-cell *matCellDef="let item">
-          <div class="short-desc">{{ getShortDescription(item) }}</div>
-        </td>
-      </ng-container>
-
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef>Status</th>
         <td mat-cell *matCellDef="let item">
-          <mat-chip [ngClass]="item.status">{{ item.status }}</mat-chip>
+          <span class="status-badge" [ngClass]="getStatusClass(item.status)">{{ getStatusLabel(item.status) }}</span>
         </td>
       </ng-container>
 
       <ng-container matColumnDef="createdAt">
         <th mat-header-cell *matHeaderCellDef>Applied On</th>
-        <td mat-cell *matCellDef="let item">{{ item.createdAt | date: 'mediumDate' }}</td>
+        <td mat-cell *matCellDef="let item">{{ getAppliedDate(item) | date: 'mediumDate' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="cv">
         <th mat-header-cell *matHeaderCellDef>CV</th>
         <td mat-cell *matCellDef="let item">
-          <div class="cv-actions">
-            <button mat-stroked-button color="primary" (click)="viewCv(item)" [disabled]="!hasCv(item)">
-              View CV
-            </button>
-            <button mat-button color="primary" (click)="downloadCv(item)" [disabled]="!hasCv(item)">
-              Download CV
-            </button>
-          </div>
+          <button mat-stroked-button color="primary" (click)="viewCv(item)" [disabled]="!hasCv(item)">View</button>
         </td>
       </ng-container>
 
       <ng-container matColumnDef="details">
         <th mat-header-cell *matHeaderCellDef>Details</th>
-        <td mat-cell *matCellDef="let item">
-          <button
-            mat-stroked-button
-            color="accent"
-            (click)="toggleDetails(item)"
-            [disabled]="!hasLongDescription(item)"
-          >
-            {{ isExpanded(item) ? 'Hide Details' : 'View Details' }}
-          </button>
-        </td>
+        <td mat-cell *matCellDef="let item"><button mat-stroked-button color="accent" (click)="openDetails(item)">View</button></td>
       </ng-container>
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Update</th>
         <td mat-cell *matCellDef="let item">
           <mat-form-field appearance="outline" class="status-select">
-            <mat-select [value]="item.status" (selectionChange)="updateStatus(item, $event.value)">
+            <mat-select
+              [value]="getStatusClass(item.status)"
+              [disabled]="updatingApplicationId === (item._id || item.id)"
+              (selectionChange)="updateStatus(item, $event.value)"
+            >
               <mat-option *ngFor="let status of statuses" [value]="status">{{ status }}</mat-option>
             </mat-select>
           </mat-form-field>
         </td>
       </ng-container>
 
-      <ng-container matColumnDef="expandedDetail">
-        <td mat-cell *matCellDef="let item" [attr.colspan]="displayedColumns.length" class="expanded-cell">
-          <div class="details-panel" *ngIf="isExpanded(item)">
-            <h4>Long Description</h4>
-            <p>{{ getLongDescription(item) }}</p>
-          </div>
-        </td>
-      </ng-container>
-
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="expanded-row"></tr>
     </table>
-
-    <mat-paginator
-      [length]="total"
-      [pageIndex]="page - 1"
-      [pageSize]="limit"
-      [pageSizeOptions]="[5, 10, 25, 50]"
-      (page)="onPageChange($event)"
-    ></mat-paginator>
-  </div>
-
-  <ng-template #loadingTpl>
-    <div class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
+    </div>
   </ng-template>
 </mat-card>
+
+<div class="modal-backdrop" *ngIf="selectedApplication" (click)="closeDetails()">
+  <div class="details-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <h3>{{ getApplicantName(selectedApplication) }}</h3>
+        <p>{{ getJobTitle(selectedApplication) }}</p>
+      </div>
+      <button mat-icon-button type="button" aria-label="Close details modal" (click)="closeDetails()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-grid">
+      <div>
+        <span class="modal-label">Name</span>
+        <p>{{ getApplicantName(selectedApplication) }}</p>
+      </div>
+      <div>
+        <span class="modal-label">Email</span>
+        <p>{{ getApplicantEmail(selectedApplication) }}</p>
+      </div>
+      <div>
+        <span class="modal-label">Phone</span>
+        <p>{{ getApplicantPhone(selectedApplication) }}</p>
+      </div>
+      <div>
+        <span class="modal-label">Status</span>
+        <p>{{ getStatusLabel(selectedApplication.status) }}</p>
+      </div>
+      <div class="full-width">
+        <span class="modal-label">Job Info</span>
+        <p>{{ getJobInfo(selectedApplication) }}</p>
+      </div>
+      <div class="full-width">
+        <span class="modal-label">Full Description</span>
+        <p class="modal-description">{{ getModalDescription(selectedApplication) }}</p>
+      </div>
+      <div class="full-width modal-actions">
+        <button mat-flat-button color="primary" type="button" (click)="viewCv(selectedApplication)" [disabled]="!hasCv(selectedApplication)">
+          View CV
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -6,7 +6,7 @@ import {
   Platform,
   coerceElement,
   coerceNumberProperty
-} from "./chunk-YZIHTCRT.js";
+} from "./chunk-KBIFFXVK.js";
 import {
   DOCUMENT
 } from "./chunk-QXK5Q6XX.js";
@@ -508,4 +508,4 @@ export {
   CdkTextareaAutosize,
   TextFieldModule
 };
-//# sourceMappingURL=chunk-W7EPMKBK.js.map
+//# sourceMappingURL=chunk-WVB7FBJ6.js.map

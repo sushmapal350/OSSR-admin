@@ -1,6 +1,6 @@
 import {
   MatCommonModule
-} from "./chunk-W27HLIED.js";
+} from "./chunk-BGG6ISN3.js";
 import {
   ANIMATION_MODULE_TYPE,
   ChangeDetectionStrategy,
@@ -119,4 +119,4 @@ export {
   MatPseudoCheckbox,
   MatPseudoCheckboxModule
 };
-//# sourceMappingURL=chunk-I3HVWK23.js.map
+//# sourceMappingURL=chunk-GSZXCASJ.js.map

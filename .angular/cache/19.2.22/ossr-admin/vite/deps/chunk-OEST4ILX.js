@@ -10,14 +10,14 @@ import {
   supportsScrollBehavior
 } from "./chunk-2O4WY5GE.js";
 import {
-  Platform,
-  coerceElement,
-  coerceNumberProperty
-} from "./chunk-YZIHTCRT.js";
-import {
   BidiModule,
   Directionality
 } from "./chunk-4TY3DTJU.js";
+import {
+  Platform,
+  coerceElement,
+  coerceNumberProperty
+} from "./chunk-KBIFFXVK.js";
 import {
   DOCUMENT
 } from "./chunk-QXK5Q6XX.js";
@@ -1565,4 +1565,4 @@ export {
   CdkScrollableModule,
   ScrollingModule
 };
-//# sourceMappingURL=chunk-VIPNL5OH.js.map
+//# sourceMappingURL=chunk-OEST4ILX.js.map

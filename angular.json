@@ -23,6 +23,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "../ossr-backend/uploads",
+                "output": "/uploads"
               }
             ],
             "styles": [

@@ -1,4 +1,7 @@
 import {
+  BidiModule
+} from "./chunk-4TY3DTJU.js";
+import {
   _CdkPrivateStyleLoader,
   _bindEventWithOptions
 } from "./chunk-ZR6YV6DK.js";
@@ -6,10 +9,7 @@ import {
   Platform,
   coerceElement,
   coerceNumberProperty
-} from "./chunk-YZIHTCRT.js";
-import {
-  BidiModule
-} from "./chunk-4TY3DTJU.js";
+} from "./chunk-KBIFFXVK.js";
 import {
   DOCUMENT
 } from "./chunk-QXK5Q6XX.js";
@@ -3170,4 +3170,4 @@ export {
   AriaDescriber,
   MatCommonModule
 };
-//# sourceMappingURL=chunk-W27HLIED.js.map
+//# sourceMappingURL=chunk-BGG6ISN3.js.map

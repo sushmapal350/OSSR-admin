@@ -1,8 +1,13 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ApplicationService } from './application.service';
+import { JobService } from './job.service';
+import { UserService } from './user.service';
+import { ApplicationListResult } from '../models/application.model';
 import { PaginatedResponse } from '../models/job.model';
+import { User } from '../models/user.model';
 
 export interface DashboardStats {
   totalJobs: number;
@@ -14,10 +19,32 @@ interface DashboardStatsApiResponse {
   totalJobs?: number;
   totalApplications?: number;
   totalUsers?: number;
+  jobsCount?: number;
+  applicationsCount?: number;
+  usersCount?: number;
+  totals?: {
+    totalJobs?: number;
+    totalApplications?: number;
+    totalUsers?: number;
+    jobsCount?: number;
+    applicationsCount?: number;
+    usersCount?: number;
+  };
+  stats?: {
+    totalJobs?: number;
+    totalApplications?: number;
+    totalUsers?: number;
+    jobsCount?: number;
+    applicationsCount?: number;
+    usersCount?: number;
+  };
   data?: {
     totalJobs?: number;
     totalApplications?: number;
     totalUsers?: number;
+    jobsCount?: number;
+    applicationsCount?: number;
+    usersCount?: number;
   };
 }
 
@@ -26,40 +53,40 @@ interface DashboardStatsApiResponse {
 })
 export class DashboardService {
   private readonly statsUrl = `${environment.apiBaseUrl}/admin/stats`;
-  private readonly jobsUrl = `${environment.apiBaseUrl}/admin/jobs`;
-  private readonly usersUrl = `${environment.apiBaseUrl}/admin/users`;
-  private readonly applicationsUrl = `${environment.apiBaseUrl}/admin/applications`;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private jobService: JobService,
+    private applicationService: ApplicationService,
+    private userService: UserService
+  ) {}
 
   getDashboardStats(): Observable<DashboardStats> {
     return this.http.get<DashboardStatsApiResponse>(this.statsUrl).pipe(
       map((res: DashboardStatsApiResponse) => {
-        const source = res.data ?? res;
+        const source = res.data ?? res.stats ?? res.totals ?? res;
         return {
-          totalJobs: source.totalJobs ?? 0,
-          totalApplications: source.totalApplications ?? 0,
-          totalUsers: source.totalUsers ?? 0
+          totalJobs: source.totalJobs ?? source.jobsCount ?? 0,
+          totalApplications: source.totalApplications ?? source.applicationsCount ?? 0,
+          totalUsers: source.totalUsers ?? source.usersCount ?? 0
         };
       }),
-      // Fall back to aggregate endpoints if /admin/stats is not implemented yet.
+      // Fall back to admin list services if /admin/stats is unavailable.
       catchError(() => this.getStatsFromListEndpoints())
     );
   }
 
   private getStatsFromListEndpoints(): Observable<DashboardStats> {
-    const params = new HttpParams().set('page', '1').set('limit', '1');
-
     return forkJoin({
-      jobs: this.http
-        .get<PaginatedResponse<unknown>>(this.jobsUrl, { params })
-        .pipe(catchError(() => of({ total: 0 } as PaginatedResponse<unknown>))),
-      users: this.http
-        .get<PaginatedResponse<unknown>>(this.usersUrl, { params })
-        .pipe(catchError(() => of({ total: 0 } as PaginatedResponse<unknown>))),
-      applications: this.http
-        .get<PaginatedResponse<unknown>>(this.applicationsUrl, { params })
-        .pipe(catchError(() => of({ total: 0 } as PaginatedResponse<unknown>)))
+      jobs: this.jobService
+        .getJobs({ page: 1, limit: 1 })
+        .pipe(catchError(() => of(this.emptyPaginatedResponse<unknown>()))),
+      users: this.userService
+        .getUsers(1, 1)
+        .pipe(catchError(() => of(this.emptyPaginatedResponse<User>()))),
+      applications: this.applicationService
+        .getApplications('')
+        .pipe(catchError(() => of(this.emptyApplicationsResponse())))
     }).pipe(
       map((res) => ({
         totalJobs: res.jobs.total ?? 0,
@@ -67,5 +94,22 @@ export class DashboardService {
         totalUsers: res.users.total ?? 0
       }))
     );
+  }
+
+  private emptyPaginatedResponse<T>(): PaginatedResponse<T> {
+    return {
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 1,
+      totalPages: 0
+    };
+  }
+
+  private emptyApplicationsResponse(): ApplicationListResult {
+    return {
+      items: [],
+      total: 0
+    };
   }
 }
