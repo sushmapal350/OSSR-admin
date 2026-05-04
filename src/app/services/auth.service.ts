@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 
 interface AdminLoginPayload {
-  email: string;
+  identifier: string;
   password: string;
 }
 
@@ -23,16 +23,24 @@ interface RefreshTokenResponse {
   token: string;
 }
 
+interface DecodedToken {
+  userId?: string;
+  id?: string;
+  sub?: string;
+  role?: string;
+  email?: string;
+  name?: string;
+  iat?: number;
+  exp?: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private readonly adminAuthUrl = `${environment.apiBaseUrl}/admin/auth`;
   private readonly authUrl = `${environment.apiBaseUrl}/auth`;
-  private readonly adminLoginUrl = `${environment.apiBaseUrl}/admin/login`;
-  private readonly loginUrl = `${environment.apiBaseUrl}/login`;
   private readonly refreshPath = '/refresh-token';
-  private readonly loginPath = '/login';
   private readonly logoutPath = '/logout';
   private readonly tokenKey = 'admin_token';
   private readonly adminKey = 'admin_profile';
@@ -56,45 +64,19 @@ export class AuthService {
       );
     }
 
-    const usernamePayload = {
-      username: payload.email,
+    const identifier = payload.identifier.trim();
+    const loginPayload: Record<string, string> = {
+      identifier,
       password: payload.password
     };
-    const identifierPayload = {
-      identifier: payload.email,
-      password: payload.password
-    };
+    if (identifier.includes('@')) {
+      loginPayload['email'] = identifier;
+    } else {
+      loginPayload['username'] = identifier;
+    }
 
-    return this.http
-      .post<unknown>(`${this.adminAuthUrl}${this.loginPath}`, payload, {
-        withCredentials: true
-      })
+    return this.http.post<unknown>(`${this.authUrl}/login`, loginPayload, { withCredentials: true })
       .pipe(
-        catchError(() =>
-          this.http.post<unknown>(`${this.authUrl}${this.loginPath}`, payload, {
-            withCredentials: true
-          })
-        ),
-        catchError(() =>
-          this.http.post<unknown>(`${this.adminAuthUrl}${this.loginPath}`, usernamePayload, {
-            withCredentials: true
-          })
-        ),
-        catchError(() =>
-          this.http.post<unknown>(`${this.authUrl}${this.loginPath}`, usernamePayload, {
-            withCredentials: true
-          })
-        ),
-        catchError(() =>
-          this.http.post<unknown>(this.adminLoginUrl, identifierPayload, {
-            withCredentials: true
-          })
-        ),
-        catchError(() =>
-          this.http.post<unknown>(this.loginUrl, identifierPayload, {
-            withCredentials: true
-          })
-        ),
         catchError((error) => {
           if (this.shouldUseLocalDevFallback(error)) {
             const devRes = this.createDevAdminResponse(payload);
@@ -145,15 +127,15 @@ export class AuthService {
       token: 'dev-admin-token',
       admin: {
         _id: 'dev-admin',
-        name: payload.email || 'Local Admin',
-        email: payload.email || 'admin@local.dev',
+        name: payload.identifier || 'Local Admin',
+        email: payload.identifier || 'admin@local.dev',
         role: 'admin'
       }
     };
   }
 
   private clearStaleDevToken(): void {
-    if (environment.bypassAdminAuth || !environment.production) {
+    if (environment.bypassAdminAuth) {
       return;
     }
 
@@ -187,6 +169,8 @@ export class AuthService {
       );
     }
 
+    const decoded = this.decodeToken(token);
+
     // Backend uses user.id (not _id) in the login response
     const sourceProfile =
       (Object.keys(user).length && user) ||
@@ -200,10 +184,13 @@ export class AuthService {
         _id:
           this.asString(sourceProfile['_id']) ||
           this.asString(sourceProfile['id']) ||
+          this.asString(decoded?.userId) ||
+          this.asString(decoded?.id) ||
+          this.asString(decoded?.sub) ||
           '',
-        name: this.asString(sourceProfile['name']) || '',
-        email: this.asString(sourceProfile['email']) || '',
-        role: this.asString(sourceProfile['role']) || 'user'
+        name: this.asString(sourceProfile['name']) || this.asString(decoded?.name) || '',
+        email: this.asString(sourceProfile['email']) || this.asString(decoded?.email) || '',
+        role: this.asString(sourceProfile['role']) || this.asString(decoded?.role) || 'user'
       }
     };
   }
@@ -228,6 +215,12 @@ export class AuthService {
     this.clearSessionAndRedirect();
   }
 
+  clearSession(): void {
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.adminKey);
+    this.isAuthenticatedSubject.next(false);
+  }
+
   getToken(): string | null {
     return localStorage.getItem(this.tokenKey);
   }
@@ -243,7 +236,12 @@ export class AuthService {
 
   isAdmin(): boolean {
     const profile = this.getAdminProfile();
-    return !!profile && profile.role === 'admin';
+    if (profile?.role === 'admin') {
+      return true;
+    }
+
+    const decoded = this.decodeToken(this.getToken());
+    return decoded?.role === 'admin';
   }
 
   private callLogoutEndpoint(): Observable<unknown> {
@@ -257,9 +255,7 @@ export class AuthService {
   }
 
   private clearSessionAndRedirect(): void {
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.adminKey);
-    this.isAuthenticatedSubject.next(false);
+    this.clearSession();
     this.router.navigate(['/admin/login']);
   }
 
@@ -288,6 +284,25 @@ export class AuthService {
       return true;
     }
 
-    return [0, 400, 401, 403, 404, 500, 502, 503].includes(status);
+    return status === 0;
+  }
+
+  private decodeToken(token: string | null): DecodedToken | null {
+    if (!token) {
+      return null;
+    }
+
+    try {
+      const parts = token.split('.');
+      if (parts.length !== 3) {
+        return null;
+      }
+
+      const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+      return JSON.parse(atob(padded)) as DecodedToken;
+    } catch {
+      return null;
+    }
   }
 }

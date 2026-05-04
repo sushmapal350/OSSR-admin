@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { finalize, map, of, switchMap } from 'rxjs';
 import { PaginatedResponse } from '../../models/job.model';
 import { User } from '../../models/user.model';
 import { UserService } from '../../services/user.service';
@@ -16,15 +18,31 @@ export class UsersComponent implements OnInit {
   users: User[] = [];
 
   loading = false;
+  saving = false;
+  showPassword = false;
   errorMessage = '';
   total = 0;
   page = 1;
   limit = 10;
   search = '';
+  selectedUserId: string | null = null;
 
-  readonly roles: Array<'admin' | 'user'> = ['admin', 'user'];
+  readonly roles: Array<User['role']> = ['admin', 'user', 'recruiter', 'candidate'];
 
-  constructor(private userService: UserService, private snackBar: MatSnackBar) {}
+  form = this.fb.group({
+    name: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: [''],
+    role: this.fb.nonNullable.control<User['role']>('user', Validators.required)
+  });
+
+  constructor(
+    private fb: FormBuilder,
+    private userService: UserService,
+    private snackBar: MatSnackBar
+  ) {
+    this.setPasswordRequirement();
+  }
 
   ngOnInit(): void {
     this.loadUsers();
@@ -57,29 +75,17 @@ export class UsersComponent implements OnInit {
   }
 
   editUser(user: User): void {
-    const nextName = window.prompt('Edit name', user.name)?.trim();
-    if (nextName === undefined || nextName === null || !nextName) {
-      return;
-    }
-
-    const nextEmail = window.prompt('Edit email', user.email)?.trim().toLowerCase();
-    if (nextEmail === undefined || nextEmail === null || !nextEmail) {
-      return;
-    }
-
-    this.userService.updateUser(user._id, { name: nextName, email: nextEmail }).subscribe({
-      next: (updated) => {
-        user.name = updated?.name || nextName;
-        user.email = updated?.email || nextEmail;
-        this.snackBar.open('User updated', 'Close', { duration: 2200 });
-      },
-      error: (err: HttpErrorResponse) => {
-        this.snackBar.open(this.getErrorMessage(err, 'Failed to update user.'), 'Close', { duration: 4000 });
-      }
+    this.selectedUserId = user._id;
+    this.form.patchValue({
+      name: user.name,
+      email: user.email,
+      password: '',
+      role: user.role
     });
+    this.setPasswordRequirement();
   }
 
-  updateRole(user: User, role: 'admin' | 'user'): void {
+  updateRole(user: User, role: User['role']): void {
     this.userService.updateUserRole(user._id, { role }).subscribe({
       next: () => {
         user.role = role;
@@ -115,6 +121,93 @@ export class UsersComponent implements OnInit {
     this.page = event.pageIndex + 1;
     this.limit = event.pageSize;
     this.loadUsers();
+  }
+
+  saveUser(): void {
+    this.setPasswordRequirement();
+
+    if (this.form.invalid || this.saving) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.saving = true;
+
+    const raw = this.form.getRawValue();
+    const name = (raw.name || '').trim();
+    const email = (raw.email || '').trim().toLowerCase();
+    const password = raw.password || '';
+    const role = raw.role || 'user';
+
+    const request$ = this.selectedUserId
+      ? this.userService.updateUser(this.selectedUserId, { name, email }).pipe(
+          switchMap((updatedUser) => {
+            const currentRole = this.users.find((user) => user._id === this.selectedUserId)?.role;
+
+            if (!this.selectedUserId || currentRole === role) {
+              return of(updatedUser);
+            }
+
+            return this.userService.updateUserRole(this.selectedUserId, { role }).pipe(
+              map((roleUpdatedUser) => ({
+                ...updatedUser,
+                role: roleUpdatedUser?.role || role
+              }))
+            );
+          })
+        )
+      : this.userService.createUser({ name, email, password, role });
+
+    request$
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe({
+        next: () => {
+          this.snackBar.open(this.selectedUserId ? 'User updated' : 'User created', 'Close', {
+            duration: 2200
+          });
+          this.cancelEdit();
+          this.loadUsers();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.snackBar.open(this.getErrorMessage(err, 'Failed to save user.'), 'Close', {
+            duration: 4000
+          });
+        }
+      });
+  }
+
+  cancelEdit(): void {
+    this.selectedUserId = null;
+    this.showPassword = false;
+    this.form.reset({
+      name: '',
+      email: '',
+      password: '',
+      role: 'user'
+    });
+    this.setPasswordRequirement();
+  }
+
+  get isEditing(): boolean {
+    return !!this.selectedUserId;
+  }
+
+  private setPasswordRequirement(): void {
+    const passwordControl = this.form.get('password');
+
+    if (!passwordControl) {
+      return;
+    }
+
+    if (this.selectedUserId) {
+      passwordControl.disable({ emitEvent: false });
+      passwordControl.clearValidators();
+    } else {
+      passwordControl.enable({ emitEvent: false });
+      passwordControl.setValidators([Validators.required, Validators.minLength(6)]);
+    }
+
+    passwordControl.updateValueAndValidity({ emitEvent: false });
   }
 
   private getErrorMessage(err: HttpErrorResponse, fallback: string): string {

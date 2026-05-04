@@ -29,3 +29,12 @@ body {
   opacity: 0 !important;
   pointer-events: auto !important;
 }
+
+body.admin-login-route .cdk-overlay-backdrop,
+body.admin-login-route .cdk-overlay-dark-backdrop,
+body.admin-login-route .mat-drawer-backdrop,
+body.admin-login-route .cdk-overlay-container {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

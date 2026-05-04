@@ -14,6 +14,8 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor(private router: Router) {}
 
   ngOnInit(): void {
+    this.syncOverlayStateForRoute(this.router.url);
+
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -21,9 +23,7 @@ export class AppComponent implements OnInit, OnDestroy {
       )
       .subscribe((event) => {
         const navigation = event as NavigationEnd;
-        if (navigation.urlAfterRedirects.startsWith('/admin/login')) {
-          this.clearGlobalOverlays();
-        }
+        this.syncOverlayStateForRoute(navigation.urlAfterRedirects);
       });
   }
 
@@ -48,5 +48,21 @@ export class AppComponent implements OnInit, OnDestroy {
     document.body.classList.remove('cdk-global-scrollblock');
     document.body.style.removeProperty('overflow');
     document.body.style.removeProperty('padding-right');
+  }
+
+  private syncOverlayStateForRoute(url: string): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const isLoginRoute = url.startsWith('/admin/login');
+    document.body.classList.toggle('admin-login-route', isLoginRoute);
+
+    if (!isLoginRoute) {
+      return;
+    }
+
+    this.clearGlobalOverlays();
+    setTimeout(() => this.clearGlobalOverlays());
   }
 }

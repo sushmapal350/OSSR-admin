@@ -12,8 +12,8 @@
     <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
       <mat-form-field appearance="outline">
         <mat-label>Email or Username</mat-label>
-        <input matInput formControlName="email" type="text" />
-        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('required')">
+        <input matInput formControlName="identifier" type="text" />
+        <mat-error *ngIf="form.get('identifier')?.touched && form.get('identifier')?.hasError('required')">
           Email or username is required
         </mat-error>
       </mat-form-field>

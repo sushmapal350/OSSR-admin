@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { environment } from '../../environments/environment';
 import { PaginatedResponse } from '../models/job.model';
 import { User, UserRoleUpdate } from '../models/user.model';
 
@@ -21,6 +20,15 @@ export class UserService {
     return this.http.get<unknown>(this.baseUrl, { params }).pipe(
       map((raw) => this.normalizeUsersResponse(raw, page, limit))
     );
+  }
+
+  createUser(payload: {
+    name: string;
+    email: string;
+    password: string;
+    role: User['role'];
+  }): Observable<User> {
+    return this.http.post<User>(this.baseUrl, payload);
   }
 
   updateUserRole(userId: string, payload: UserRoleUpdate): Observable<User> {

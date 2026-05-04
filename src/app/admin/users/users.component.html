@@ -3,65 +3,132 @@
   <p>Review users, update roles, and remove invalid accounts.</p>
 </section>
 
-<mat-card class="search-card">
-  <div class="search-row">
-    <mat-form-field appearance="outline" class="search-input">
-      <mat-label>Search users</mat-label>
-      <input matInput [(ngModel)]="search" placeholder="Name or email" />
-    </mat-form-field>
+<div class="users-layout">
+  <mat-card class="editor-card">
+    <div class="card-head">
+      <h3>{{ isEditing ? 'Edit User' : 'Create User' }}</h3>
+      <p>{{ isEditing ? 'Update the selected user details below.' : 'Add a new account and assign the correct access role.' }}</p>
+    </div>
 
-    <button mat-flat-button color="primary" (click)="applySearch()">Search</button>
+    <form [formGroup]="form" (ngSubmit)="saveUser()" class="user-form">
+      <mat-form-field appearance="outline" class="name-field">
+        <mat-label>Name</mat-label>
+        <input matInput formControlName="name" />
+        <mat-error *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">
+          Name is required
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="email-field">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email" />
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('required')">
+          Email is required
+        </mat-error>
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('email')">
+          Enter a valid email address
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="password-field">
+        <mat-label>{{ isEditing ? 'Password (create only)' : 'Password' }}</mat-label>
+        <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" />
+        <button
+          *ngIf="!isEditing"
+          mat-icon-button
+          matSuffix
+          type="button"
+          [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+          (click)="showPassword = !showPassword"
+        >
+          <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error *ngIf="form.get('password')?.touched && form.get('password')?.hasError('required')">
+          Password is required
+        </mat-error>
+        <mat-error *ngIf="form.get('password')?.touched && form.get('password')?.hasError('minlength')">
+          Password must be at least 6 characters
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="role-field">
+        <mat-label>Role</mat-label>
+        <mat-select formControlName="role">
+          <mat-option *ngFor="let role of roles" [value]="role">{{ role }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="form-actions">
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving">
+          {{ saving ? 'Saving...' : (isEditing ? 'Update User' : 'Create User') }}
+        </button>
+        <button *ngIf="isEditing" mat-stroked-button type="button" (click)="cancelEdit()">Cancel</button>
+      </div>
+    </form>
+  </mat-card>
+
+  <div class="content-column">
+    <mat-card class="search-card">
+      <div class="search-row">
+        <mat-form-field appearance="outline" class="search-input">
+          <mat-label>Search users</mat-label>
+          <input matInput [(ngModel)]="search" placeholder="Name or email" />
+        </mat-form-field>
+
+        <button mat-flat-button color="primary" (click)="applySearch()">Search</button>
+      </div>
+    </mat-card>
+
+    <mat-card class="list-card">
+      <div *ngIf="loading" class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
+
+      <div *ngIf="!loading && errorMessage" class="state-message error">{{ errorMessage }}</div>
+
+      <div class="table-wrap" *ngIf="!loading && !errorMessage">
+        <table class="users-table" *ngIf="users.length > 0; else emptyTpl">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Joined</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <mat-form-field appearance="outline" class="role-select">
+                  <mat-select [value]="user.role" (selectionChange)="updateRole(user, $event.value)">
+                    <mat-option *ngFor="let role of roles" [value]="role">{{ role }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </td>
+              <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+              <td>
+                <div class="action-row">
+                  <button mat-button color="primary" (click)="editUser(user)">Edit</button>
+                  <button mat-button color="warn" (click)="deleteUser(user._id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ng-template #emptyTpl>
+          <div class="state-message">No users found</div>
+        </ng-template>
+
+        <mat-paginator
+          [length]="total"
+          [pageIndex]="page - 1"
+          [pageSize]="limit"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPageChange($event)"
+        ></mat-paginator>
+      </div>
+    </mat-card>
   </div>
-</mat-card>
-
-<mat-card>
-  <div *ngIf="loading" class="loading-wrap"><mat-spinner diameter="38"></mat-spinner></div>
-
-  <div *ngIf="!loading && errorMessage" class="state-message error">{{ errorMessage }}</div>
-
-  <div class="table-wrap" *ngIf="!loading && !errorMessage">
-    <table class="users-table" *ngIf="users.length > 0; else emptyTpl">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Joined</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let user of users">
-          <td>{{ user.name }}</td>
-          <td>{{ user.email }}</td>
-          <td>
-            <mat-form-field appearance="outline" class="role-select">
-              <mat-select [value]="user.role" (selectionChange)="updateRole(user, $event.value)">
-                <mat-option *ngFor="let role of roles" [value]="role">{{ role }}</mat-option>
-              </mat-select>
-            </mat-form-field>
-          </td>
-          <td>{{ user.createdAt | date: 'mediumDate' }}</td>
-          <td>
-            <div class="action-row">
-              <button mat-button color="primary" (click)="editUser(user)">Edit</button>
-              <button mat-button color="warn" (click)="deleteUser(user._id)">Delete</button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <ng-template #emptyTpl>
-      <div class="state-message">No users found</div>
-    </ng-template>
-
-    <mat-paginator
-      [length]="total"
-      [pageIndex]="page - 1"
-      [pageSize]="limit"
-      [pageSizeOptions]="[5, 10, 25, 50]"
-      (page)="onPageChange($event)"
-    ></mat-paginator>
-  </div>
-</mat-card>
+</div>

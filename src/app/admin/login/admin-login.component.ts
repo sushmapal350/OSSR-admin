@@ -17,7 +17,7 @@ export class AdminLoginComponent {
   readonly bypassAuth = environment.bypassAdminAuth;
 
   form = this.fb.group({
-    email: ['', [Validators.required]],
+    identifier: ['', [Validators.required]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
@@ -34,12 +34,20 @@ export class AdminLoginComponent {
     const raw = this.form.getRawValue();
     this.authService
       .login({
-        email: raw.email || '',
+        identifier: raw.identifier || '',
         password: raw.password || ''
       })
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
-        next: () => this.router.navigate(['/admin/dashboard']),
+        next: () => {
+          if (!this.authService.isAdmin()) {
+            this.authService.clearSession();
+            this.error = 'This account does not have admin access.';
+            return;
+          }
+
+          this.router.navigate(['/admin/dashboard']);
+        },
         error: (err) => {
           this.error = err?.error?.message || 'Invalid credentials. Please try again.';
         }

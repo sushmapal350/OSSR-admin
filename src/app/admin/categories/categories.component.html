@@ -25,7 +25,7 @@
 
       <div class="row-actions full-width">
         <button mat-flat-button color="primary" type="submit">
-          {{ selectedCategoryId ? 'Update Category' : 'Create Category' }}
+          {{ selectedCategoryId ? 'Update Category' : 'Create ' }}
         </button>
         <button *ngIf="selectedCategoryId" mat-stroked-button type="button" (click)="cancelEdit()">Cancel</button>
       </div>
@@ -35,7 +35,7 @@
   <mat-card>
     <h3>Category List</h3>
 
-    <div class="table-wrap">
+    <div class="table-wrap">Category
       <table mat-table [dataSource]="categories" class="mat-elevation-z0">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Name</th>
